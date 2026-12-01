@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ToolCard } from "@/components/ToolCard";
 import { ReviewForm } from "@/components/ReviewForm";
 import { OwnerToolBar } from "@/components/OwnerToolBar";
@@ -62,7 +62,11 @@ export default async function ToolPage({
 }) {
   const { slug } = await params;
   const toolRaw = await getToolBySlug(slug);
-  if (!toolRaw || !toolRaw.published) notFound();
+  if (!toolRaw) notFound();
+  // A retired listing (shut down, acquired, or removed) still has links and
+  // search impressions pointing at it. Send them to the tool's category,
+  // where the alternatives are, instead of a dead end.
+  if (!toolRaw.published) permanentRedirect(`/categories/${toolRaw.category.slug}`);
   const tool = serializeTool(toolRaw);
   const category = tool.category;
   const picked = tool.alternatives;

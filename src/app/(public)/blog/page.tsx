@@ -27,7 +27,7 @@ export default async function BlogPage() {
             Reviews, comparisons, and notes from the field.
           </h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-500">
-            We use tools in real workflows and write up what we learned. No filler, no sponcon.
+            Plain-English guides to the AI tools worth paying for, with prices checked on each vendor&apos;s own site.
           </p>
           {categories.length > 0 && (
             <div className="mt-7 flex flex-wrap gap-2">

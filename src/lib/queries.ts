@@ -251,12 +251,62 @@ export async function getAllCategorySlugs() {
 
 // Blog ----------
 
+/** Published posts for lists and cards. Leaves out the post bodies, which
+ *  run to tens of kilobytes each and are only needed on the post itself. */
 export async function getPublishedPosts() {
   return prisma.blogPost.findMany({
     where: { published: true, publishedAt: { lte: new Date() } },
     orderBy: { publishedAt: "desc" },
-    include: { author: true, categories: { include: { category: true } }, thumbnail: true },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      excerpt: true,
+      readingMinutes: true,
+      thumbnailMediaId: true,
+      publishedAt: true,
+      metaKeywords: true,
+      categories: { include: { category: true } },
+    },
   });
+}
+
+const RELATED_STOPWORDS = new Set(
+  "ai the a an and or of for to in on with vs best top free review reviews how use using your you is are what which tool tools app apps 2025 2026 2027 guide picks compared plans pricing".split(" "),
+);
+
+function topicWords(text: string | null | undefined): Set<string> {
+  return new Set(
+    (text ?? "")
+      .toLowerCase()
+      .split(/[^a-z0-9.]+/)
+      .map((w) => w.replace(/^\.+|\.+$/g, ""))
+      .filter((w) => w.length > 2 && !RELATED_STOPWORDS.has(w)),
+  );
+}
+
+/**
+ * "Keep reading" for a post: the posts that share the most topic words with
+ * it (title and search keywords), with a nudge for posts this one already
+ * links to. Falls back to the newest posts when nothing overlaps.
+ */
+export function pickRelatedPosts<
+  T extends { id: string; slug: string; title: string; metaKeywords: string | null },
+>(post: { id: string; title: string; metaKeywords: string | null; contentHtml: string }, all: T[], take = 3): T[] {
+  const words = topicWords(`${post.title} ${post.metaKeywords ?? ""}`);
+  const scored = all
+    .filter((p) => p.id !== post.id)
+    .map((p, index) => {
+      const theirs = topicWords(`${p.title} ${p.metaKeywords ?? ""}`);
+      let shared = 0;
+      for (const w of theirs) if (words.has(w)) shared++;
+      const score = shared / Math.sqrt(Math.max(theirs.size, 1)) + (post.contentHtml.includes(`/blog/${p.slug}"`) ? 0.5 : 0);
+      return { p, score, index };
+    });
+  return scored
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, take)
+    .map((s) => s.p);
 }
 
 export async function getPostBySlug(slug: string) {

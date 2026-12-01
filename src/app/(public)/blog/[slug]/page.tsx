@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPostBySlug, getPublishedPosts } from "@/lib/queries";
+import { getPostBySlug, getPublishedPosts, pickRelatedPosts } from "@/lib/queries";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
@@ -71,7 +71,7 @@ export default async function BlogPostPage({
         })
       : Promise.resolve(null),
   ]);
-  const related = allPosts.filter((p) => p.id !== post.id).slice(0, 3);
+  const related = pickRelatedPosts(post, allPosts);
   const author = personName(post.author);
   const updated =
     post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 24 * 60 * 60 * 1000
