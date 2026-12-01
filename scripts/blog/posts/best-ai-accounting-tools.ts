@@ -116,6 +116,7 @@ const post: Post = {
     ] },
 
     { h2: "AI assistants for accountants and spreadsheets" },
+    { p: "This guide is for business owners choosing software. If you run an accounting or bookkeeping practice, our [AI tools for accountants](/blog/best-ai-tools-for-accountants) guide covers tax research, close automation, audit and practice management for firms." },
 
     { h3: "6. Microsoft Copilot in Excel: best AI inside Excel" },
     { p: "[Microsoft Copilot](/tools/microsoft-copilot) in Excel builds and edits workbooks from plain-English requests: it writes formulas, creates pivot tables and charts, applies conditional formatting and explains what a sheet shows. Copilot is now included in the Excel desktop app with Microsoft 365 Personal ($9.99 a month) and Family ($12.99), so many accountants already have it. Note that the preview `=COPILOT()` cell function was retired in September 2026; use the Copilot pane. Our [best AI Excel tools guide](/blog/best-ai-excel-tools) goes deeper." },

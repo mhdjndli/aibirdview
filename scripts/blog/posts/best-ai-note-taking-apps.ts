@@ -159,7 +159,7 @@ const post: Post = {
     { p: "The catch: each only works on its own platform. If you meet on all three in a week, a cross-platform tool like Granola or Fathom is simpler." },
 
     { h2: "Free AI meeting note takers: what you actually get" },
-    { p: "Most free plans are trials in disguise. Here is the real ceiling on each, per the vendor pages." },
+    { p: "Most free plans are trials in disguise. Here is the real ceiling on each, per the vendor pages. For a fuller ranking of free plans only, see our guide to the [best free AI note takers](/blog/best-free-ai-note-takers)." },
     { table: {
       head: ["Free plan", "What you get", "The catch"],
       rows: [
