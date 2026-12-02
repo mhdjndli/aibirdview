@@ -1,166 +1,198 @@
+// Sources checked 2026-12-01 (official vendor pages unless noted):
+// - https://learn.chatgpt.com/docs/pricing : Codex on Free and Go ($8) with GPT-6 Luna at Standard speed in the desktop app, subject to rollout; Plus $20 (GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Luna); Pro from $100 ($100/$200/$500), no five-hour limit currently, Ultrafast on $500; Business $20/user/mo annual or $25 monthly (2+ users); Enterprise/Edu: GPT-6.2 off until admin enables; Plus/Business local messages per 5 hours: GPT-6.2 Astra 6-50, GPT-6.2 Sol 17-180, GPT-6 Astra 5-45, GPT-6.1 Sol 15-160, GPT-6.1 Terra 35-285, GPT-6 Luna 350-3,000; weekly limits may apply; cloud tasks use more; Fast 2x (6.2 models) or 2.5x (others) of included usage; Ultrafast 6x (6.2 models); credit rates per 1M tokens (Astra 200/10/1,000, Sol 50/2.5/250, Luna 2.5/0.25/12.5)
+// - https://learn.chatgpt.com/docs/models : recommended Codex models gpt-6.2-astra (demanding work, 272K default context in Codex), gpt-6.2-sol (everyday tasks, 500K default context, fewer credits than Astra), gpt-6-astra, gpt-6.1-sol, gpt-6.1-terra (fast, visual understanding, computer use), gpt-6-luna (most efficient, high-volume focused coding); effort Light/Low, Medium, High, Extra High, Max, Ultra (runs subagents in parallel; Luna supports Max not Ultra); switch with /model, --model/-m, config.toml, app picker; GPT-5.5 retired for ChatGPT sign-in Oct 14, 2026; GPT-5.3-Codex-Spark retired Sep 14, 2026
+// - https://openai.com/index/introducing-gpt-6-2-astra-sol/ : GPT-6.2 Astra (hardest projects) and Sol (everyday) in ChatGPT Work and Codex for Plus, Pro, Enterprise, Edu; Ultrafast for Pro 500 (both) and Pro 200 (Sol first); Sol within 0.5 points of Astra on FrontierCode 2.0 at about one-fifth the cost; Astra 9 points above GPT-6 Astra on Terminal-Bench-Science 0.1 at under a third of the cost; Astra 5.5 points ahead of Fable 5.2 on Agents' Last Exam; Astra "cleaner code"; API Astra $8/$0.40/$40, Sol $2/$0.10/$10
+// - https://developers.openai.com/api/docs/pricing : GPT-6.2 Astra $8/$0.40/$40, GPT-6.2 Sol $2/$0.10/$10, GPT-6.1 Terra $1/$0.05/$5, GPT-6 Luna $0.10/$0.01/$0.50 per 1M tokens (short context)
+// - https://learn.chatgpt.com/docs/agent-approvals-security : sandbox modes read-only, workspace-write, danger-full-access; approval policies on-request, never, granular; Auto preset = workspace-write + on-request for version-controlled folders, read-only otherwise; network off by default; .git and .codex read-only in workspace-write; auto-review via approvals_reviewer = "auto_review", fails closed; OS sandbox Seatbelt (macOS), bwrap + seccomp (Linux), MXC (Windows)
+// - https://learn.chatgpt.com/docs : surfaces ChatGPT desktop app, mobile, web, Codex CLI, IDE extension, Codex Cloud; https://learn.chatgpt.com/docs/app : desktop app on macOS, Windows, Linux, Chat/Work toggle, Codex from New chat, browser and computer use
+// - https://learn.chatgpt.com/docs/hooks.md : Codex hooks enabled by default; PreToolUse, PermissionRequest, PostToolUse, SessionStart and more; configured in hooks.json or config.toml
+// - https://learn.chatgpt.com/docs/code-review and https://learn.chatgpt.com/docs/third-party/github.md : GitHub code review generally available; automatic reviews or @codex review comment; flags only P0 and P1 issues; review rules in AGENTS.md; GitLab merge request review in preview; Slack and Linear integrations; llms.txt lists Codex GitHub Action, Codex SDK, non-interactive mode
+// - https://api.github.com/repos/openai/codex : Apache-2.0 license, about 137,000 stars on Dec 1, 2026; https://api.github.com/repos/anthropics/claude-code : no open-source license
+// - https://claude.com/pricing : Free (no Claude Code); Pro $20/mo or $17/mo annual, Claude Code, "Fable, paid with usage credits"; Max $100 (5x Pro, Fable up to half weekly limit, $100/mo API credits); Ultra $200 (10x Pro weekly, no 5-hour limit for verified accounts, $200 API credits); Team Standard $25 or $20 annual, Premium $125 or $100 annual (5x standard); Enterprise $20/seat/mo annual plus usage at API rates, 20-seat minimum
+// - https://code.claude.com/docs/en/model-config : opus = Opus 5.5, sonnet = Sonnet 5.5, haiku = Haiku 5.5, fable = Fable 5.2; default Opus 5.5 on Pro, Max, Ultra, Team, Enterprise and API; no Fable model is a default; opusplan; effort low to max, Fable 5.2/Opus 5.5/Sonnet 5.5/Haiku 5.5 default medium; 1M context by default on current models
+// - https://platform.claude.com/docs/en/about-claude/pricing : Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (prompts up to 100K tokens) per MTok; fast mode Fable 5.2 $16/$80, Opus 5.5 $8/$40
+// - https://www.anthropic.com/claude-fable-and-mythos-5-2 : Fable 5.2 released Nov 9, 2026; FrontierCode 2.0 49.1% vs Opus 5.5 45.5% vs GPT-6 Astra 42.8%; FrontierSWE v2 69.9/62.3/65.5; Terminal-Bench-Science 0.1 74.6/58.7/68.1; medium effort default in Claude Code; fast mode in Claude Code; Anthropic recommends starting most coding with Opus 5.5
+// - https://artificialanalysis.ai/models/claude-fable-5-2 (independent) : Intelligence Index 65 at max, $26.54 per index task, about 109 output tokens/s, FrontierCode-AA 2.0 48.8%, Terminal-Bench 4.1 61.6%
+// - https://artificialanalysis.ai/models/gpt-6-2-astra (independent) : Intelligence Index 62 at max, $4.00 per index task, about 39 output tokens/s, FrontierCode-AA 2.0 45.4%, Terminal-Bench 4.1 64.6%
+// - https://code.claude.com/docs/en/overview : terminal, VS Code and Cursor, JetBrains, desktop app, web, iOS and Android; CLAUDE.md (reads AGENTS.md), auto memory, skills, hooks, subagents, background agents, Agent SDK, dynamic workflows, cloud and desktop scheduled tasks, Remote Control, /desktop and --teleport, GitHub Actions, GitLab CI/CD, GitHub Code Review, Slack on Team and Enterprise, Chrome
+// - https://code.claude.com/docs/en/permission-modes : modes default (manual), acceptEdits, plan, auto, dontAsk, bypassPermissions; auto is the built-in starting mode for interactive terminal and VS Code sessions on v2.1.283+; classifier blocks curl | bash, force push, production deploys; optional Bash sandbox on macOS, Linux, WSL2 with no network by default
+// - https://code.claude.com/docs/en/costs : enterprise average about $13 per developer per active day and $150-250 per developer per month, under $30 per active day for 90% of users; Team/Enterprise seat allowance on rolling five-hour and weekly windows shared with chat and Cowork; /usage breakdown
 import type { Post } from "../types";
 
 const post: Post = {
   slug: "openai-codex-vs-claude-code",
-  title: "OpenAI Codex vs Claude Code (2026): Which Coding Agent Wins?",
+  title: "Codex vs Claude Code (December 2026): GPT-6.2 Models vs Claude Fable 5.2 and Opus 5.5",
   excerpt:
-    "OpenAI Codex and Claude Code are the two leading AI coding agents of 2026. Codex is bundled with every ChatGPT plan, even Free, and lives inside the new ChatGPT desktop app. Claude Code needs a paid Claude plan but remains the deeper, more configurable agent. Here is how they compare on workflow, models, limits and price.",
-  seoTitle: "OpenAI Codex vs Claude Code (2026): Which Coding Agent Wins?",
+    "OpenAI Codex now runs GPT-6.2 Astra and Sol and starts free on any ChatGPT plan. Claude Code runs Opus 5.5 by default, adds Fable 5.2 for the hardest jobs and starts at $20 a month. We compare the exact models, usage limits, API prices, sandboxing, GitHub review and benchmarks, all checked December 1, 2026.",
+  seoTitle: "Codex vs Claude Code (2026): GPT-6.2 vs Fable 5.2, Prices",
   seoDescription:
-    "OpenAI Codex vs Claude Code compared: GPT-6.1 vs Claude Opus 5.5, CLI, desktop and cloud, AGENTS.md vs CLAUDE.md, usage limits and ChatGPT vs Claude pricing.",
+    "Codex vs Claude Code: GPT-6.2 Astra and Sol vs Opus 5.5 and Fable 5.2, usage limits, API prices, sandboxing and benchmarks, all checked December 1, 2026.",
   metaKeywords:
-    "openai codex vs claude code, codex vs claude code, claude code vs codex, codex cli vs claude code, is codex better than claude code, openai codex pricing, claude code pricing, chatgpt codex, best ai coding agent, codex vs claude code limits, agents.md vs claude.md, terminal coding agent",
+    "codex vs claude code, claude code vs codex, openai codex vs claude code, codex models, codex vs claude, claude codex, which codex model to use, gpt-6.2 codex, codex cli vs claude code, is codex better than claude code, codex pricing, claude code pricing, codex usage limits, claude code fable 5.2, best ai coding agent 2026",
   categories: ["reviews", "deep-dives"],
   body: [
-    { p: "**Short verdict on OpenAI Codex vs Claude Code:** choose [Claude Code](/tools/claude-code) if you want the most configurable, autonomous coding agent available, with hooks, subagents, skills and deep CI support, and you are willing to pay at least $20 a month for a Claude plan. Choose [OpenAI Codex](/tools/openai-codex) if you already pay for [ChatGPT](/tools/chatgpt), want generous usage on fast GPT models, or want to start free: Codex is now included on every ChatGPT plan. Both are excellent, and the gap between them is smaller in 2026 than it has ever been." },
-    { p: "The two agents now look alike on paper. Each has an open command-line tool, IDE extensions, a desktop app, cloud tasks, GitHub code review, Slack, scheduled automations, subagents and a project instructions file. The differences are in the models, the depth of customization, the pricing model and the surrounding app. This comparison is based on official documentation, pricing pages and public developer feedback as of October 2026, not our own benchmark tests." },
+    { p: "**Short verdict: pick [Claude Code](/tools/claude-code) if you want the most configurable agent and the strongest top-end model on Anthropic's own coding charts (Fable 5.2), and you can pay $20 to $200 a month. Pick [OpenAI Codex](/tools/openai-codex) if you want to start free, already pay for [ChatGPT](/tools/chatgpt), or care most about cost per task: GPT-6.2 Sol and Astra cost the same per token as Claude's Sonnet 5.5 and Fable 5.2, and Plus gives far more cheap-model volume.** In December 2026 the two agents cover the same surfaces. The real differences are the models, the limits and how much autonomy each grants by default." },
+    { p: "How we compared them: everything below comes from OpenAI's and Anthropic's documentation, pricing pages and launch posts, plus Artificial Analysis for independent benchmark data, all checked on December 1, 2026. We did not run hands-on tests. Benchmark numbers are each vendor's own claims unless we say otherwise, and both companies ship changes weekly, so confirm limits before you buy." },
 
     { logos: ["openai-codex", "claude-code"] },
 
-    { h2: "Quick verdict by use case" },
-    { ul: [
-      "**Cheapest way to start:** Codex. ChatGPT Free and Go ($8) include it; Claude Code starts at $20.",
-      "**Deepest customization (hooks, skills, plugins, subagents):** Claude Code.",
-      "**Long autonomous refactors in a big repo:** Claude Code, by most public accounts, with Codex close.",
-      "**Fast, high-volume small tasks:** Codex, thanks to cheap GPT-6 Luna and GPT-6.1 Terra limits.",
-      "**Non-coding agent work in the same app:** Codex, since the ChatGPT app adds Chat and Work modes; Claude offers Cowork in its own app.",
-      "**CI pipelines and scripting:** Claude Code's headless mode is more mature, though Codex has an SDK and CLI exec mode too.",
-      "**Using both:** easy. Both read AGENTS.md, and both run inside VS Code and Cursor.",
-    ] },
-
-    { h2: "OpenAI Codex vs Claude Code at a glance" },
+    { h2: "Codex vs Claude Code at a glance (December 2026)" },
     { table: {
       head: ["", "OpenAI Codex", "Claude Code"],
       rows: [
-        ["**Maker**", "OpenAI", "Anthropic"],
-        ["**Where it runs**", "Codex mode in the ChatGPT desktop app, web, mobile, Codex CLI, IDE extension, Codex Cloud", "Terminal, VS Code and Cursor, JetBrains, Claude desktop app, web, mobile, Slack, Chrome, CI"],
-        ["**Models**", "GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Astra, GPT-6 Luna and GPT-5.6 family", "Opus 5.5 (default), Sonnet 5.5, Haiku 5.5, Fable 5.1 on eligible plans"],
-        ["**Instructions file**", "AGENTS.md", "CLAUDE.md (also reads AGENTS.md), plus auto memory"],
-        ["**Extensibility**", "Skills, plugins, subagents, rules, MCP", "Skills, plugins, subagents, hooks, MCP, Agent SDK, dynamic workflows"],
-        ["**Open source CLI**", "Yes, Apache-2.0", "No"],
-        ["**Free access**", "Yes, ChatGPT Free (GPT-6 Luna)", "No"],
-        ["**Paid from**", "$8/mo (Go), $20/mo (Plus)", "$20/mo (Pro), $17/mo billed annually"],
-        ["**Integrations**", "GitHub, Slack, GitLab (beta), Linear", "GitHub, GitLab CI/CD, Slack, Chrome, channels"],
+        ["**Top model**", "GPT-6.2 Astra", "Claude Fable 5.2"],
+        ["**Everyday model**", "GPT-6.2 Sol", "Claude Opus 5.5 (default) or Sonnet 5.5"],
+        ["**Cheap, fast model**", "GPT-6 Luna", "Claude Haiku 5.5"],
+        ["**Free access**", "Yes, ChatGPT Free and Go (Luna only, rolling out)", "No"],
+        ["**Paid from**", "$20/mo ChatGPT Plus ($8 Go for Luna only)", "$20/mo Claude Pro ($17/mo yearly)"],
+        ["**Where it runs**", "ChatGPT desktop app, web, mobile, Codex CLI, IDE extension, Codex Cloud", "Terminal, VS Code and Cursor, JetBrains, desktop app, web, mobile, Slack, CI"],
+        ["**Default autonomy**", "Sandboxed: edits and commands inside the workspace, network off, asks to go further", "Auto mode: a classifier approves safe actions, blocks risky ones"],
+        ["**Instructions file**", "AGENTS.md", "CLAUDE.md (can read AGENTS.md), plus auto memory"],
+        ["**GitHub PR review**", "Yes, automatic or `@codex review`", "Yes, GitHub Code Review plus GitHub Actions"],
+        ["**Open-source CLI**", "Yes, Apache-2.0", "No"],
       ],
     } },
 
-    { h2: "What each agent is in 2026" },
-    { h3: "OpenAI Codex" },
-    { p: "[OpenAI Codex](/tools/openai-codex) began as an open-source terminal agent in April 2025 and a cloud agent in May 2025. A standalone Codex desktop app followed in February 2026. On July 9, 2026, OpenAI folded that app into a unified **ChatGPT desktop app** with three modes, Chat, Work and Codex, and renamed the old ChatGPT app ChatGPT Classic. Codex itself was not retired: it is the coding mode in that app, and it still has its own CLI (`codex`), an IDE extension for VS Code, Cursor and Devin Desktop, and Codex Cloud for tasks that run on OpenAI's machines." },
-    { p: "OpenAI's [Codex documentation](https://learn.chatgpt.com/docs) lists AGENTS.md instructions, subagents, rules, skills and plugins, git worktrees, scheduled automations, a code review workflow, sandboxing with permission profiles and an auto-review option. Usage grew fast: by mid-March 2026, Codex was reported to have passed two million weekly active users." },
+    { h2: "Codex models: GPT-6.2 Sol for daily work, Astra for the hard stuff" },
+    { p: "If you searched for \"Codex models\", here is the short version. Codex runs only OpenAI models, and OpenAI's [Codex model guide](https://learn.chatgpt.com/docs/models) currently recommends six. GPT-6.2 Astra and Sol arrived on November 17, 2026 and are the ones most people should use. Older GPT-5.x models are being retired from ChatGPT sign-in: GPT-5.5 left on October 14, 2026." },
+    { table: {
+      head: ["Codex model", "What OpenAI says it is for", "Plus/Business local messages per 5 hours", "API price per 1M tokens (in/out)"],
+      rows: [
+        ["**GPT-6.2 Astra**", "Demanding multi-step work across code, apps and research", "6-50", "$8 / $40"],
+        ["**GPT-6.2 Sol**", "Everyday edits, plans and reports; fewer credits than Astra", "17-180", "$2 / $10"],
+        ["**GPT-6.1 Sol**", "Close to GPT-6 Astra at lower cost, for long repeated work", "15-160", "$2 / $10"],
+        ["**GPT-6.1 Terra**", "Fast model for clear writing, visual understanding and computer use", "35-285", "$1 / $5"],
+        ["**GPT-6 Astra**", "Previous flagship with reasoning plus computer use", "5-45", "$10 / $50"],
+        ["**GPT-6 Luna**", "Most efficient model, high-volume focused coding", "350-3,000", "$0.10 / $0.50"],
+      ],
+    } },
+    { p: "**How to pick a Codex model:**" },
+    { ul: [
+      "**Start with GPT-6.2 Sol.** OpenAI says Sol lands within 0.5 points of Astra on FrontierCode 2.0 at about one-fifth of the cost, and it allows roughly three times as many messages on Plus.",
+      "**Switch to GPT-6.2 Astra** for large refactors, tricky debugging or work that spans several apps. It burns your five-hour window fastest.",
+      "**Use GPT-6 Luna** for test backfills, lint fixes, renames and summaries. It is the only model on Free and Go.",
+      "**Use GPT-6.1 Terra** when the task depends on screenshots, UI or computer use and you want speed.",
+      "**Raise effort, not just the model.** Codex offers Light (Low in the CLI), Medium, High, Extra High, Max and Ultra, which runs subagents in parallel. Luna goes up to Max.",
+    ] },
+    { p: "To switch, type `/model` in the CLI, start with `codex -m gpt-6.2-sol`, set `model = \"gpt-6.2-sol\"` in `config.toml`, or use the model control under the composer in the app. Fast mode costs 2x your included usage on the 6.2 models; Ultrafast costs 6x and needs Pro 500 (or Pro 200 for Sol)." },
 
-    { h3: "Claude Code" },
-    { shot: "claude-code", caption: "Claude Code runs the same engine across the terminal, IDE extensions, desktop app and web." },
-    { p: "[Claude Code](/tools/claude-code) is Anthropic's agentic coding tool. It started in the terminal and now runs in VS Code (and Cursor), JetBrains, the Claude desktop app, on the web at claude.ai/code, on mobile, in Slack and in CI. Every surface uses the same engine, so your CLAUDE.md files, settings and MCP servers follow you, as the [Claude Code overview](https://code.claude.com/docs/en/overview) explains." },
-    { p: "Its reputation rests on depth: subagents and background agents for parallel work, **hooks** that run your scripts at fixed points, **skills** and **plugins** for shareable workflows, auto memory, plan and auto permission modes, cloud and desktop scheduled tasks, Remote Control from your phone, and `claude -p` for headless scripting. Our guide on [how to use Claude Code](/blog/how-to-use-claude-code) walks through it step by step." },
+    { h2: "Claude Code models: Opus 5.5 by default, Fable 5.2 when it matters" },
+    { p: "Claude Code runs only Claude models. Per Anthropic's [model configuration docs](https://code.claude.com/docs/en/model-config), the default on Pro, Max, Ultra, Team, Enterprise and the API is **Opus 5.5**. You pick others with `/model` or the aliases below. No plan defaults to Fable; you have to choose it." },
+    { table: {
+      head: ["Alias", "Model", "Best for", "API price per 1M tokens (in/out)"],
+      rows: [
+        ["`fable`", "**Claude Fable 5.2**", "Hardest, longest-running tasks", "$8 / $40"],
+        ["`opus` (default)", "**Claude Opus 5.5**", "Complex reasoning and most coding", "$4 / $20"],
+        ["`sonnet`", "**Claude Sonnet 5.5**", "Daily coding at lower cost", "$2 / $10"],
+        ["`haiku`", "**Claude Haiku 5.5**", "Simple, fast tasks and subagents", "$0.10 / $0.50 (prompts up to 100K)"],
+        ["`opusplan`", "Opus 5.5 in plan mode, Sonnet 5.5 to execute", "Cheaper big features", "Mixed"],
+      ],
+    } },
+    { p: "Effort runs from low to max, and all four current models default to medium. Every current model gets a 1M-token context window by default, against 272K for GPT-6.2 Astra and 500K for Sol in Codex. Anthropic itself advises starting most coding with Opus 5.5 and moving up to Fable 5.2 when you need it; our [Claude Fable 5.2 review](/blog/claude-fable-5-2-review) explains when that extra cost pays off." },
 
-    { h2: "OpenAI Codex vs Claude Code, dimension by dimension" },
+    { h2: "Benchmarks: Fable 5.2 leads Anthropic's charts, GPT-6.2 Astra wins on cost per task" },
+    { p: "No neutral head-to-head of the two agents exists, so note each source:" },
+    { ul: [
+      "**Anthropic's launch post** puts Fable 5.2 at 49.1% on FrontierCode 2.0 and 69.9% on FrontierSWE v2, against 45.5% and 62.3% for Opus 5.5 and 42.8% and 65.5% for GPT-6 Astra. It compared against GPT-6 Astra, not the newer 6.2.",
+      "**OpenAI's launch post** says GPT-6.2 Astra beats GPT-6 Astra by 9 points on Terminal-Bench-Science at under a third of the cost, and leads Fable 5.2 by 5.5 points on Agents' Last Exam at about 5% of the cost.",
+      "**Artificial Analysis (independent)** scores Fable 5.2 at 65 on its Intelligence Index and GPT-6.2 Astra at 62, both at max effort. On its coding evals, Fable leads FrontierCode-AA 2.0 (48.8% vs 45.4%) while Astra leads Terminal-Bench 4.1 (64.6% vs 61.6%).",
+      "**Cost and speed:** Artificial Analysis measured $26.54 per index task for Fable 5.2 against $4.00 for GPT-6.2 Astra, but Fable output about 109 tokens per second against roughly 39 for Astra.",
+    ] },
+    { p: "The pattern: Claude's top model edges ahead on several coding scores and runs faster, while OpenAI's top model gets close for a fraction of the token spend. Our [Claude Fable 5.2 vs GPT-6.2](/blog/claude-fable-5-2-vs-gpt-6-2) comparison covers the models outside coding." },
 
-    { h3: "Models and coding quality" },
-    { p: "Codex runs OpenAI models only. ChatGPT Plus includes **GPT-6.1 Sol**, the flagship for hard coding work, and **GPT-6 Luna**, a fast, cheap model; **GPT-6.1 Terra** handles visual reasoning and computer use, and **GPT-6 Astra** is the heaviest option, with tight limits. Fast and Ultrafast speed modes trade more usage for lower latency. GPT-5.5 was retired from Codex on October 14, 2026." },
-    { p: "Claude Code runs Claude models only, defaulting to **Opus 5.5** on paid plans, with Sonnet 5.5 and Haiku 5.5 available through `/model`, and **Fable 5.1** on eligible plans (via usage credits on Pro). Effort levels let you trade depth for speed and cost." },
-    { p: "Which is better at code? Public developer feedback in 2026 is split and changes with every model release. Claude models are widely praised for careful multi-file reasoning and following project conventions; GPT-6.1 Sol is praised for speed and strong results on well-specified tasks. We would not pick on model quality alone: try both on a real ticket." },
-    { p: "**Winner: tie,** with Codex ahead on model choice by speed tier and Claude Code favored for long, careful work." },
+    { h2: "Codex defaults to a sandbox; Claude Code defaults to a classifier" },
+    { p: "Both agents plan, edit, run tests and iterate on their own. They differ in how they keep that autonomy safe." },
+    { p: "**Codex** uses an OS-level sandbox: Seatbelt on macOS, bwrap with seccomp on Linux and MXC on Windows, according to its [approvals and security docs](https://learn.chatgpt.com/docs/agent-approvals-security). In a git repo it starts in the Auto preset: `workspace-write` plus `on-request` approvals, so it can edit and run commands in the project, network is off, `.git` stays read-only, and anything beyond that asks you first. Outside version control it starts read-only. An optional auto-review model can approve escalations for you and fails closed." },
+    { p: "**Claude Code** has six permission modes, from manual approval through `plan` (read-only) to `bypassPermissions` for throwaway containers. Since version 2.1.283 interactive sessions start in **auto mode**, where a separate classifier approves routine actions and blocks risky ones such as `curl | bash`, force pushes and production deploys, per the [permission modes docs](https://code.claude.com/docs/en/permission-modes). An optional Bash sandbox on macOS, Linux and WSL2 adds network isolation." },
+    { p: "**Our read:** Codex's default is stricter and easier to reason about, since it blocks by location. Claude Code's default interrupts you less, since it judges by intent." },
 
-    { h3: "Workflow and surfaces" },
-    { p: "Both agents now cover the same ground: terminal, IDE, desktop, web, mobile and cloud. The feel differs. Claude Code is terminal-first and treats every other surface as a window onto the same session; you can move a session from the terminal to the desktop app with `/desktop`, or pull a cloud task down with `claude --teleport`. Codex is app-first: the ChatGPT desktop app puts Codex next to Chat and Work, sharing projects, files, a built-in browser and plugins, which suits people who mix coding with research, documents or spreadsheets." },
-    { p: "**Winner: Claude Code** for developers who live in the terminal, **Codex** for people who want one app for coding and everything else." },
+    { h2: "Surfaces and customization: near parity, Claude Code still goes deeper" },
+    { p: "Codex lives inside the **ChatGPT desktop app** on macOS, Windows and Linux, next to Chat and Work, with a built-in browser and computer use. It also has an open-source CLI, an IDE extension, a web and mobile client and **Codex Cloud** for parallel tasks in OpenAI's environments. Claude Code is terminal-first, with the same engine in VS Code and Cursor, JetBrains, the Claude desktop app, claude.ai/code and mobile. You can hand a terminal session to the desktop app with `/desktop` or pull a cloud task down with `claude --teleport`." },
+    { p: "On customization the gap has narrowed. Codex now has AGENTS.md, rules, subagents, skills, plugins, MCP, scheduled tasks, git worktrees and **hooks** (PreToolUse, PostToolUse, PermissionRequest and more), on by default. Claude Code has the same building blocks plus auto memory, background agents you watch from one screen, dynamic workflows that fan out many subagents, Remote Control from your phone and the Agent SDK. Its community ecosystem of skills and plugins is also larger. Codex wins on openness: its CLI is Apache-2.0, with about 137,000 GitHub stars, while Claude Code's source is not open." },
+    { p: "New to Anthropic's agent? Start with [how to use Claude Code](/blog/how-to-use-claude-code)." },
 
-    { h3: "Autonomy and agent controls" },
-    { p: "Both agents plan, edit files, run commands, test and iterate. Claude Code offers six permission modes, including read-only plan mode and an auto mode where a classifier approves safe actions, plus checkpoints to rewind code and conversation. Codex offers sandboxing with permission profiles, approval settings and an auto-review option, and runs parallel tasks in worktrees or in the cloud." },
-    { p: "Where Claude Code still pulls ahead is orchestration. A lead agent can coordinate many subagents, background agents run full sessions you watch from one screen, and dynamic workflows script large fan-out jobs. Codex has subagents too, but its ecosystem of community workflows is smaller." },
-    { p: "**Winner: Claude Code,** narrowly." },
+    { h2: "GitHub and CI: both review pull requests, Claude Code has more automation hooks" },
+    { p: "Codex's GitHub code review is generally available. Turn on automatic reviews per repository or comment `@codex review` on a pull request; it flags only P0 and P1 issues and reads review rules from the AGENTS.md closest to the code. GitLab merge request review is in preview, and there are Slack and Linear integrations, a Codex GitHub Action, `codex exec` for scripts and a Codex SDK." },
+    { p: "Claude Code offers GitHub Code Review on every pull request, GitHub Actions and GitLab CI/CD integrations, `claude -p` for headless runs, cloud scheduled tasks that fire on GitHub events or API calls, and Slack routing from bug report to pull request on Team and Enterprise. **Verdict:** a tie for pull request review; Claude Code has the edge for CI automation." },
 
-    { h3: "Customization and project instructions" },
-    { p: "Codex reads **AGENTS.md**, the cross-tool standard for agent instructions. Claude Code reads **CLAUDE.md** files at every level of the repo and can read AGENTS.md instead, and it builds auto memory as it works. On top of that, Claude Code's **hooks** are a genuine differentiator: deterministic scripts that run before or after actions, for example formatting every edited file or blocking writes to a folder. Both support MCP servers, skills and plugins." },
-    { p: "**Winner: Claude Code.**" },
-
-    { h3: "Code review, CI and automation" },
-    { p: "Codex reviews pull requests on GitHub, connects to Slack, Linear and GitLab (beta), and runs scheduled automations. Claude Code offers GitHub Code Review on every pull request, `/code-review` and `/security-review` locally, GitHub Actions and GitLab CI/CD integrations, cloud scheduled tasks that trigger on GitHub events or API calls, and Slack routing from bug report to pull request. Note that Codex cloud features, including GitHub review and Slack, are not available when you sign in with an API key." },
-    { p: "For dedicated review tools, see our [Graphite vs CodeRabbit](/blog/graphite-vs-coderabbit) comparison." },
-    { p: "**Winner: Claude Code** for CI depth, **tie** for pull request review." },
-
-    { h3: "Open source and ecosystem" },
-    { p: "The Codex CLI is open source under Apache-2.0, so you can read and fork the harness, and it installs with npm, Homebrew or a one-line script. Claude Code is closed source but has a large plugin and skills ecosystem and an Agent SDK for building your own agents on its harness. Both work inside other tools: [GitHub Copilot](/tools/github-copilot) Pro+ and above can delegate tasks to either agent, and both install as extensions in VS Code and [Cursor](/tools/cursor)." },
-    { p: "**Winner: Codex** for openness, **Claude Code** for ecosystem size." },
-
-    { h2: "Pricing and usage limits" },
-    { p: "Here is what each costs as of October 2026, from OpenAI's [Codex pricing page](https://learn.chatgpt.com/docs/pricing) and [Claude's pricing page](https://claude.com/pricing):" },
+    { h2: "Pricing: Codex is cheaper to start, Claude Code buys bigger windows at the top" },
+    { p: "Prices from OpenAI's [Codex pricing page](https://learn.chatgpt.com/docs/pricing) and [Claude's pricing page](https://claude.com/pricing), checked December 1, 2026:" },
     { table: {
       head: ["Plan", "Price", "Coding agent access"],
       rows: [
-        ["**ChatGPT** Free", "$0", "Codex with GPT-6 Luna in the desktop app (rolling out)"],
-        ["**ChatGPT** Go", "$8/mo", "Codex with GPT-6 Luna"],
-        ["**ChatGPT** Plus", "$20/mo", "Codex with GPT-6.1 Sol and GPT-6 Luna, five-hour limits, extra credits available"],
-        ["**ChatGPT** Pro", "$100, $200 or $500/mo", "Higher limits, no five-hour cap currently; Ultrafast on $500"],
-        ["**ChatGPT** Business", "$20 per user/mo annual, $25 monthly", "Plus-level limits per seat, workspace credits"],
+        ["**ChatGPT** Free / Go", "$0 / $8 per month", "Codex with GPT-6 Luna in the desktop app, subject to rollout"],
+        ["**ChatGPT** Plus", "$20/mo", "All Codex models, five-hour windows (table above), weekly limits may apply"],
+        ["**ChatGPT** Pro", "$100, $200 or $500/mo", "No five-hour limit currently; Ultrafast on $500 (and Sol on $200)"],
+        ["**ChatGPT** Business", "$20/user/mo yearly, $25 monthly", "Plus-level Codex limits per seat"],
         ["**Claude** Free", "$0", "No Claude Code"],
-        ["**Claude** Pro", "$20/mo, $17/mo annual", "Claude Code with Opus, Sonnet and Haiku; Fable via usage credits"],
-        ["**Claude** Max 5x", "$100/mo", "5x Pro usage per session"],
-        ["**Claude** Max 20x", "$200/mo", "20x Pro usage per session"],
-        ["**Claude** Team", "$25 Standard, $125 Premium per seat monthly (less annually)", "Claude Code on every seat"],
+        ["**Claude** Pro", "$20/mo, $17/mo yearly", "Claude Code with Opus, Sonnet, Haiku; Fable paid with usage credits"],
+        ["**Claude** Max", "$100/mo", "5x Pro usage; Fable up to half the weekly limit; $100 API credits"],
+        ["**Claude** Ultra", "$200/mo", "10x Pro weekly usage, no five-hour limit for verified accounts; $200 API credits"],
+        ["**Claude** Team", "$25 Standard, $125 Premium per seat monthly ($20/$100 yearly)", "Claude Code on every seat; Premium is 5x Standard"],
       ],
     } },
-    { h3: "How the limits work" },
-    { p: "**Codex** usage is shared with ChatGPT Work and measured per five-hour window on Plus and Business, with weekly limits that may also apply. OpenAI publishes ranges rather than fixed numbers: on Plus, roughly 15 to 160 local messages per five hours with GPT-6.1 Sol and 350 to 3,000 with GPT-6 Luna, depending on task size. Cloud tasks can use more. Fast mode uses 2.5x your included usage. When you run out, Plus and Pro users can buy credits." },
-    { p: "**Claude Code** usage counts against your Claude plan, shared with Claude chat, on a rolling five-hour session window plus weekly limits. When you hit a limit, you can wait or turn on usage credits, and `/usage` shows what is consuming your allowance." },
-    { p: "**Value verdict:** at $20, both are excellent. Codex on Plus usually gives more raw message volume, especially with Luna for routine tasks. Claude Pro gives you Opus 5.5 for every task but tighter windows; heavy users tend to land on Max 5x at $100, the same price as ChatGPT Pro's entry tier. If you need API billing, both also run with an API key at standard rates." },
+    { p: "**What a heavy user really spends.** Anthropic reports that across enterprise deployments Claude Code averages about $13 per developer per active day, or $150-250 a month at API rates, with 90% of users under $30 a day. OpenAI does not publish an equivalent Codex average; it bills credits per token instead, and GPT-6.2 Sol costs a quarter of Astra's credit rate." },
+    { p: "**Token prices line up almost exactly:** GPT-6.2 Astra and Fable 5.2 both cost $8 in and $40 out per million tokens; GPT-6.2 Sol and Sonnet 5.5 both cost $2 and $10; GPT-6 Luna and Haiku 5.5 both cost $0.10 and $0.50. The difference is the default: Claude Code reaches for Opus 5.5 at $4/$20, while Codex users on Plus mostly sit on Sol at $2/$10. Artificial Analysis also measured GPT-6.2 Astra at about a sixth of Fable 5.2's cost per benchmark task." },
+    { p: "**Value verdict:** at $20, Codex on Plus gives more raw volume, and nothing beats free if you only need Luna. At $100 to $200, it is closer: ChatGPT Pro drops the five-hour cap, and Claude Ultra drops it for verified accounts while including Fable for half your weekly limit. If you are deciding whether Plus is worth it beyond coding, see [is ChatGPT Plus worth it](/blog/is-chatgpt-plus-worth-it)." },
 
-    { h2: "Pros and cons" },
-    { h3: "OpenAI Codex" },
+    { h2: "Choose Codex if, choose Claude Code if" },
+    { h3: "Choose OpenAI Codex if" },
     { ul: [
-      "**Pros:** included in every ChatGPT plan including Free, open-source CLI, generous limits with fast models, one app for coding plus Chat and Work, strong cloud tasks.",
-      "**Cons:** OpenAI models only, usage ranges are hard to predict, cloud features unavailable with API keys, frequent model retirements, fewer deterministic controls than hooks.",
+      "You want to start free, or you already pay for ChatGPT Plus.",
+      "You run many small, well-specified tasks and want GPT-6 Luna's 350-3,000 messages per five hours.",
+      "You care about cost per task more than peak benchmark scores.",
+      "You want an open-source CLI you can read, fork and audit.",
+      "You want coding, research and documents in one desktop app.",
     ] },
-    { h3: "Claude Code" },
+    { h3: "Choose Claude Code if" },
     { ul: [
-      "**Pros:** deepest customization (hooks, subagents, skills, plugins), excellent at long multi-file tasks, mature headless and CI story, same engine on every surface.",
-      "**Cons:** no free plan, Claude models only, five-hour and weekly limits bite on Pro, closed-source harness.",
+      "You do long, multi-file refactors and want Fable 5.2 or Opus 5.5 with a 1M-token window.",
+      "You want fewer approval prompts, with a classifier screening risky actions.",
+      "You build repeatable team workflows with hooks, skills, plugins, background agents and the Agent SDK.",
+      "You need mature CI: GitHub Actions, GitLab CI/CD and event-triggered cloud tasks.",
+      "You live in the terminal or JetBrains.",
     ] },
 
     { h2: "Using Codex and Claude Code together" },
-    { p: "Plenty of developers run both, and it is easy to set up:" },
     { ol: [
-      "**Keep one AGENTS.md** at the repo root with your conventions. Codex reads it natively, and Claude Code can read it in place of CLAUDE.md, or you can add a CLAUDE.md that imports it.",
-      "**Use Codex for quick, high-volume tasks,** such as small bug fixes, lint cleanups and test backfills on GPT-6 Luna or Terra.",
-      "**Use Claude Code for large features and refactors,** starting in plan mode, where its orchestration shines.",
-      "**Let one review the other.** Ask Codex to review a branch Claude Code wrote, or run Claude Code's `/code-review` on a Codex pull request.",
-      "**Run both inside your editor.** Both install as extensions in VS Code and Cursor, so you can switch panels without leaving your files.",
+      "**Keep one AGENTS.md** at the repo root. Codex reads it natively and Claude Code can read it in place of CLAUDE.md.",
+      "**Send high-volume chores to Codex** on GPT-6 Luna or GPT-6.2 Sol: test backfills, lint fixes, dependency bumps.",
+      "**Give big features to Claude Code,** starting in plan mode on Opus 5.5 and switching to Fable 5.2 only for the hardest step.",
+      "**Let each review the other.** Comment `@codex review` on a Claude Code pull request, or run Claude Code's `/code-review` on a Codex branch.",
     ] },
-    { p: "At the entry tiers this costs $40 a month, or $28 if you pair ChatGPT Go with Claude Pro and accept Luna-only Codex." },
 
     { h2: "Alternatives to both" },
     { ul: [
-      "**[GitHub Copilot](/tools/github-copilot):** $10 a month for completions, an IDE agent, a cloud agent and a CLI, with Claude and GPT models in one bill. Read our [GitHub Copilot review](/blog/github-copilot-review).",
-      "**[Cursor](/tools/cursor):** the best AI code editor for hands-on work, now part of SpaceX's X Subscription. See our [Cursor review](/blog/cursor-review) and [Claude Code vs Cursor](/blog/claude-code-vs-cursor).",
-      "**[Devin](/tools/devin):** Cognition's autonomous engineer for assigning whole tickets, with Devin Desktop (formerly Windsurf) as its editor.",
-      "**[Jules](/tools/jules):** Google's asynchronous coding agent with a free daily quota.",
-      "**[Aider](/tools/aider) and [OpenCode](/tools/opencode):** open-source terminal agents that work with any model and your own keys.",
+      "**[OpenCode](/tools/opencode):** free, open-source agent for 200+ model providers that can sign in with ChatGPT. See [OpenCode vs Claude Code](/blog/opencode-vs-claude-code).",
+      "**[Google Antigravity](/tools/google-antigravity):** Google's agent-first IDE with a free tier. Compared in [Google Antigravity vs Cursor](/blog/google-antigravity-vs-cursor).",
+      "**[Cursor](/tools/cursor):** the AI editor many developers run Codex and Claude Code inside. Read [Claude Code vs Cursor](/blog/claude-code-vs-cursor).",
+      "**[GitHub Copilot](/tools/github-copilot)** and **[Aider](/tools/aider)** round out the field in our [best AI coding tools](/blog/best-ai-coding-tools) guide.",
     ] },
-    { p: "Our [best AI coding tools](/blog/best-ai-coding-tools) guide covers the whole field, and [Claude vs ChatGPT](/blog/claude-vs-chatgpt) compares the subscriptions behind these two agents." },
 
     { h2: "FAQ" },
     { h3: "Is Codex better than Claude Code?" },
-    { p: "Neither wins outright. Claude Code is more configurable and is often preferred for long, complex refactors, thanks to hooks, subagents and strong Claude models. Codex is cheaper to start, included in every ChatGPT plan, and offers generous usage on fast GPT models. Developers who test both on real tasks often keep both and use each where it is stronger." },
-    { h3: "Is OpenAI Codex free?" },
-    { p: "Yes, in a limited form. Since 2026, Codex is included on ChatGPT Free and Go, with GPT-6 Luna in the desktop app, subject to rollout. Plus at $20 a month adds GPT-6.1 Sol and higher limits, and Pro plans from $100 remove the five-hour cap. You can also run the Codex CLI with an API key at standard API rates." },
+    { p: "Neither wins outright. Claude Code with Fable 5.2 leads Anthropic's coding benchmarks and offers deeper customization, while Codex with GPT-6.2 Sol or Astra gets close on independent tests at much lower cost per task and starts free. Pick by budget and workflow, not by a single score." },
+    { h3: "What models does Codex use?" },
+    { p: "Codex uses OpenAI models only. In December 2026 OpenAI recommends GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra, GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna. Free and Go plans get GPT-6 Luna only." },
+    { h3: "Which Codex model should I use?" },
+    { p: "Use GPT-6.2 Sol by default, GPT-6.2 Astra for the hardest multi-step work and GPT-6 Luna for quick, high-volume tasks. Sol gives about three times Astra's message allowance on Plus, and OpenAI says it scores within 0.5 points of Astra on FrontierCode 2.0." },
+    { h3: "What model does Claude Code use?" },
+    { p: "Claude Code defaults to Claude Opus 5.5 on every paid plan and on the API. You can switch to Fable 5.2, Sonnet 5.5 or Haiku 5.5 with `/model`; no plan uses Fable by default." },
+    { h3: "Is Codex free?" },
+    { p: "Yes, in a limited form. ChatGPT Free and Go ($8 a month) include Codex with GPT-6 Luna in the desktop app, subject to rollout. Plus at $20 adds the GPT-6.2 models." },
     { h3: "Is Claude Code free?" },
-    { p: "No. Claude Code is included in all paid Claude plans, starting with Pro at $20 a month or $17 billed annually, but not in the free plan. You can also use it with an Anthropic Console API key billed per token, or through supported cloud providers in the terminal, VS Code and JetBrains." },
-    { h3: "Can Claude Code and Codex use AGENTS.md?" },
-    { p: "Yes. AGENTS.md is Codex's native instructions file, and Claude Code can read an existing AGENTS.md in place of a CLAUDE.md. Keeping your conventions in one AGENTS.md lets both agents, and tools such as GitHub Copilot and Cursor, follow the same rules without duplicating them." },
+    { p: "No. Claude Code needs a paid Claude plan, starting with Pro at $20 a month or $17 billed yearly, or an API key billed per token. The free Claude plan does not include it." },
     { h3: "Which has better usage limits, Codex or Claude Code?" },
-    { p: "At $20, Codex on ChatGPT Plus usually allows more messages, especially with GPT-6 Luna, though OpenAI gives wide ranges that depend on task size. Claude Pro runs Opus 5.5 by default with tighter five-hour and weekly windows. For all-day use, compare Claude Max 5x and ChatGPT Pro, both at $100 a month." },
-    { h3: "Is the Codex app still available?" },
-    { p: "The standalone Codex app was merged into the new ChatGPT desktop app on July 9, 2026. Existing installs updated automatically, and Codex now appears as a mode next to Chat and Work on Mac, Windows and Linux. The open-source Codex CLI, the IDE extension and Codex Cloud on the web are still available separately." },
-    { h3: "Can I use Codex or Claude Code inside GitHub Copilot?" },
-    { p: "Yes. On GitHub Copilot Pro+, Max, Business and Enterprise you can delegate tasks to Claude Code and Codex as third-party agents, a feature GitHub labels preview. That usage is billed through Copilot rather than your ChatGPT or Claude subscription, so check how many AI Credits each task uses." },
+    { p: "At $20, Codex on Plus usually allows more messages, especially on GPT-6 Luna. At the top end, ChatGPT Pro has no five-hour limit currently, and Claude Ultra at $200 drops it for verified accounts with 10x Pro weekly usage." },
+    { h3: "Can Codex and Claude Code share AGENTS.md?" },
+    { p: "Yes. AGENTS.md is Codex's native instructions file, and Claude Code can read it in place of a CLAUDE.md, so one file can steer both agents." },
 
     { h2: "Final verdict" },
-    { p: "**Claude Code** is still the agent to beat for developers who want maximum control and autonomy: hooks, subagents, skills and a mature CI story make it the better foundation for serious, repeatable workflows. **OpenAI Codex** is the better value and the easier start, bundled with every ChatGPT plan, backed by fast GPT-6 models and wrapped in an app that also does research and documents." },
-    { p: "If you already pay for ChatGPT, start with Codex today; it costs nothing extra. If you code professionally and your work involves big, multi-step changes, a Claude Pro or Max plan for Claude Code is money well spent. And if you can afford $40 a month, running both, with one AGENTS.md between them, is the strongest setup in AI coding right now." },
+    { p: "**Claude Code** is the pick for developers who want the strongest top-end model on Anthropic's charts, a 1M-token window, fewer interruptions and the deepest set of hooks, agents and CI integrations. **OpenAI Codex** is the better value: free to start, cheaper per task on GPT-6.2 Sol and Astra, stricter by default and open source at the CLI level." },
+    { p: "If you already pay for ChatGPT, try Codex on GPT-6.2 Sol today at no extra cost. If big, multi-step changes are your daily work, Claude Pro or Max is money well spent. If you can spare $40 a month, running both from one AGENTS.md is the strongest setup in AI coding right now." },
 
     { hr: true },
-    { p: "Compare every coding agent, AI editor and review bot we track in the [AI code tools category](/categories/code), or browse [AI agents](/categories/agents). Building a developer tool we have missed? [Submit it for a listing](/submit)." },
+    { p: "Compare every coding agent and AI editor we track in the [AI code tools category](/categories/code), or browse [AI agents](/categories/agents). Built a coding tool we missed? [Submit it for a listing](/submit)." },
   ],
 };
 

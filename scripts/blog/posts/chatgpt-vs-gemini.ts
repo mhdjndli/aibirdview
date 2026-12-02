@@ -1,170 +1,182 @@
+// Sources checked 2026-12-01 (official vendor pages unless noted):
+// - https://chatgpt.com/pricing : Free (GPT-6 Luna; limited Codex, ChatGPT Work on desktop, deep research and image creation; Instant context 27K; content used to train, opt-out available); Go "This plan may include ads", more image creation, voice with video, 54K Instant / 256K reasoning; Plus "Advanced reasoning models with GPT-6.2", expanded Codex and deep research, ChatGPT Work on desktop, web and mobile, 54K / 256K; Pro "Pro reasoning powered by GPT-6 Astra", unlimited image creation, maximum deep research, 128K / 400K; Business from 2 users
+// - https://openai.com/index/introducing-gpt-6-2-astra-sol/ : GPT-6.2 Astra (frontier, hardest projects) and Sol (efficient everyday); Plus, Pro, Enterprise, Edu in ChatGPT Work and Codex; Ultrafast for Pro 500 and Pro 200 (Sol first); API Astra $8 / $40, Sol $2 / $10 per 1M tokens
+// - https://artificialanalysis.ai/models/gpt-6-2-astra : released Nov 17, 2026; Intelligence Index 62 at max (reused from claude-fable-5-2-vs-gpt-6-2, checked 2026-12-01)
+// - https://developers.openai.com/api/docs/models/gpt-6.2-astra : 1,050,000-token API context (reused from claude-fable-5-2-vs-gpt-6-2)
+// - https://learn.chatgpt.com/docs/pricing : Plus $20; Pro $100 / $200 / $500; Business $25/user monthly or $20 yearly, 2+ users; Plus Codex estimates per 5 hours: GPT-6.2 Astra 6-50, Sol 17-180 local messages; Free and Go get GPT-6 Luna in Codex (reused from is-chatgpt-plus-worth-it)
+// - https://help.openai.com/en/articles/20001047-ads-in-chatgpt : ads on Free and Go only; US testing began Feb 9, 2026; Free users can switch to Ads-Free with lower limits and no image generation; ads don't influence answers; no ads for under-18 accounts
+// - https://help.openai.com/en/articles/7730893-data-controls-faq : "Improve the model for everyone" toggle in Data controls; Temporary Chats not used for training, kept up to 30 days; Business, Enterprise and Edu not used for training by default
+// - https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation : Sora web and app discontinued April 26, 2026; Sora API discontinued September 24, 2026
+// - https://openai.com/index/introducing-images-2-6/ : Images 2.6 released Nov 4, 2026 in ChatGPT and Codex on all tiers; ~50% faster; GIF animation; better consistency across edits
+// - https://help.openai.com/en/collections/12923329-connected-apps : ChatGPT apps for Google Drive, SharePoint and GitHub; app directory moved to plugins July 9, 2026
+// - https://gemini.google/us/subscriptions/?hl=en : Free $0 (Gemini 4 Hydrogen, image generation and editing, Deep Research, Gemini Notebook, limited Nano Banana Pro in Flow, 15 GB); AI Plus $4.99 (Hydrogen, Gemini in Gmail and Vids, 200 Flow credits, Gemini Omni Flash, video generation, 400 GB); AI Pro $19.99 (Neon and Hydrogen, Gemini in Gmail, Docs, Vids, 1,000 Flow credits, Omni Flash, Antigravity entry limits, 5 TB); AI Ultra $99.99 / $199.99 (Carbon, Neon, Hydrogen, 10,000 or 25,000 Flow credits, from 20 TB); no ads mentioned for consumer plans; business data "not used for AI model training or ads"
+// - https://support.google.com/gemini/answer/16275805 : context 32k free, 128k Plus, 1M Pro and Ultra; Plus 2x, Pro 4x standard limits, Ultra 5x or 20x Pro; refresh every 5 hours to a weekly cap; Deep Research and video use more; Flash-Lite fallback for subscribers
+// - https://support.google.com/gemini/answer/13594961 : chats used to train models when Gemini History allows it; Temporary chats not used for training; a subset of chats reviewed by humans, reviewed chats kept up to three years
+// - https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-omni/ : Gemini Omni Flash for AI Plus, Pro and Ultra in the Gemini app and Flow; edit videos through conversation; SynthID and C2PA credentials
+// - https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/ , .../introducing-gemini-4-hydrogen/ , .../introducing-gemini-4-neon/ : Carbon Nov 10 (Ultra only in app), Hydrogen Nov 12 (free app users via auto selection), Neon Nov 18 (Pro and Ultra); API Carbon $4 / $20, Neon $3 / $15, Hydrogen $1.50 / $7.50; Neon AA Intelligence Index 61 and Coding Agent Index #1 per Google (reused from gemini-4-models-explained)
+// - https://9to5google.com/2026/11/18/gemini-4-neon/ (news) : Neon takes Argon's place in the Gemini app picker
+// - https://gemini.google/us/students/?hl=en : free 1-year Google AI Pro for eligible US college students, redeem by Dec 31, 2026, renews at $19.99
+// - https://www.tomsguide.com/ai/google-gemini/gemini-live-is-free-for-iphone-users-heres-how-to-share-your-screen-and-camera (news) : Gemini Live camera and screen sharing free on Android and iOS
+// Not used (could not confirm on an official page): the exact Nano Banana version in the Gemini app (2.1 reported by Android Authority only), Gemini business seat prices, ChatGPT student offers, ChatGPT ad availability by country.
 import type { Post } from "../types";
 
 const post: Post = {
   slug: "chatgpt-vs-gemini",
-  title: "ChatGPT vs Gemini (2026): Which AI Assistant Should You Pay For?",
+  title: "Gemini vs ChatGPT (2026): Gemini 4 vs GPT-6.2, With a Winner in 10 Categories",
   excerpt:
-    "ChatGPT is the better all-rounder for writing, agents and coding with Codex. Gemini is the better pick if you live in Gmail, Docs and Android, want a 1M-token context window, or need video generation. Here is how GPT-6 and Gemini 4 Argon compare on price, features and privacy.",
-  seoTitle: "Gemini vs ChatGPT (2026): Which AI Is Better for You?",
+    "Gemini wins on free use, price, long files, video and Google apps. ChatGPT wins on coding with Codex, writing polish and images with text. Here is how Gemini 4 (Hydrogen, Neon, Carbon) and GPT-6.2 (Astra, Sol) compare across 10 categories, with plans and prices checked December 2026.",
+  seoTitle: "Gemini vs ChatGPT (2026): Which Wins in 10 Categories?",
   seoDescription:
-    "Gemini AI vs ChatGPT compared: GPT-6 vs Gemini 4 Argon, free and paid plans, coding, writing, research, images and privacy, with a pick for each job.",
+    "Gemini 4 vs GPT-6.2 compared on writing, coding, research, images, video, voice, price, privacy and ads, with a winner in each. Checked December 2026.",
   metaKeywords:
-    "chatgpt vs gemini, gemini vs chatgpt, is gemini better than chatgpt, chatgpt plus vs google ai pro, gemini 4 argon vs gpt-6, chatgpt or gemini for coding, chatgpt vs gemini free, gemini advanced vs chatgpt plus, chatgpt vs gemini for students, best ai assistant 2026",
+    "gemini vs chatgpt, chatgpt vs gemini, gemini ai vs chatgpt, google gemini vs chatgpt, is gemini better than chatgpt, are gemini and chatgpt the same, gemini 4 vs gpt-6.2, chatgpt plus vs google ai pro, gemini vs chatgpt for coding, gemini vs chatgpt for students, gemini vs chatgpt free, gemini or chatgpt which is better, gemini neon vs gpt-6.2 astra, chatgpt vs gemini 2026",
   categories: ["reviews", "deep-dives"],
   body: [
-    { p: "**Short verdict:** in the ChatGPT vs Gemini matchup, pick [ChatGPT](/tools/chatgpt) if you want the most polished general assistant for writing, agents and coding, with Codex and a huge app ecosystem in one $20 plan. Pick [Google Gemini](/tools/gemini) if your day runs on Gmail, Docs, Drive and Android, if you work with very long files (Google AI Pro advertises a 1M-token context window), or if you want image and video generation bundled with 5 TB of storage for $19.99. On raw model quality the two are closer than ever, so ecosystem fit should decide." },
-    { p: "Both companies shipped new flagships this fall. OpenAI released GPT-6 Astra on September 3, 2026, followed by the cheaper GPT-6 Sol and GPT-6 Luna. Google answered with Gemini 4 Argon on October 13, 2026, available to paying Google AI Pro and Ultra subscribers. This comparison is based on official pricing pages, product documentation and public user feedback, not hands-on benchmark testing. Plans and model pickers change often, so confirm details on the official pages linked below." },
+    { p: "**Gemini vs ChatGPT in December 2026: pick Gemini if you want the best free plan, the cheapest paid plan, very long files, video generation or AI inside Gmail and Docs. Pick ChatGPT if you code, want the most polished writing and image tools, or don't use Google's apps.** On raw model quality, Google's Gemini 4 and OpenAI's GPT-6.2 are within a point or two of each other on the main independent leaderboard, so price and ecosystem should decide." },
+    { p: "Both lineups changed in November. Google shipped Gemini 4 Carbon (November 10), Hydrogen (November 12) and Neon (November 18). OpenAI shipped GPT-6.2 Astra and Sol on November 17. This comparison rests on official pricing pages, help centers, launch posts and public user feedback, all checked on December 1, 2026. We did not run hands-on tests, and every benchmark below is credited to whoever published it." },
 
-    { logos: ["chatgpt", "gemini"] },
+    { logos: ["gemini", "chatgpt"] },
 
-    { h2: "Quick verdict by use case" },
-    { ul: [
-      "**Everyday writing, editing and brainstorming:** ChatGPT, by a small margin. Its default prose and instruction following are more consistent.",
-      "**Living in Gmail, Docs, Sheets and Android:** Gemini. It is built into the apps you already use.",
-      "**Analyzing very long documents or whole folders:** Gemini, thanks to the 1M-token context on Google AI Pro.",
-      "**Agentic coding:** ChatGPT with [OpenAI Codex](/tools/openai-codex) is the more mature option. Gemini users get Antigravity and [Jules](/tools/jules).",
-      "**Image generation:** close. ChatGPT Images 2.0 is excellent with text; Google's Nano Banana models are excellent at editing.",
-      "**Video generation:** Gemini, clearly. ChatGPT no longer offers Sora video.",
-      "**Cheapest useful paid plan:** Gemini's Google AI Plus at $4.99, versus ChatGPT Go at $8 (with ads in the US).",
-      "**Research reports:** both offer Deep Research. Gemini's ties into your Drive files; ChatGPT's Work agent produces finished documents.",
-    ] },
+    { h2: "Gemini vs ChatGPT: the winner in each category" },
+    { table: {
+      head: ["Category", "Winner", "Why"],
+      rows: [
+        ["Writing", "ChatGPT, narrowly", "Steadier formatting and tone in user feedback; Gemini drafts in place inside Docs and Gmail"],
+        ["Coding", "ChatGPT", "Codex with GPT-6.2 Astra and Sol is included in Plus at $20, with published usage estimates"],
+        ["Research", "Gemini", "Deep Research on the free plan, plus your Gmail and Drive as sources"],
+        ["Long files", "Gemini", "1M-token context on AI Pro vs 256K on ChatGPT Plus"],
+        ["Images", "Tie", "ChatGPT Images 2.6 for text, layouts and GIFs; Gemini's Nano Banana for photo edits"],
+        ["Video", "Gemini", "Gemini Omni Flash on every paid plan; OpenAI shut down Sora"],
+        ["Voice", "Gemini", "Gemini Live camera and screen sharing are free; ChatGPT voice with video starts on Go"],
+        ["Price", "Gemini", "Ad-free AI Plus at $4.99; AI Pro at $19.99 bundles 5 TB storage"],
+        ["Privacy", "ChatGPT, narrowly", "Simple training opt-out; Google says humans review a subset of Gemini chats"],
+        ["Ads", "Gemini", "ChatGPT shows ads on Free and Go; Google lists no ads on Gemini plans"],
+      ],
+    } },
+    { p: "Score: Gemini 6, ChatGPT 3, one tie. But the categories don't weigh the same for everyone. A developer who lives in Codex should still pick ChatGPT, and that is why the sections below explain each call." },
 
-    { h2: "Current models: GPT-6 vs Gemini 4 Argon" },
-    { h3: "OpenAI's lineup in ChatGPT" },
-    { p: "OpenAI now ships a family rather than a single model. **GPT-6 Astra** is the flagship for hard reasoning and coding. **GPT-6 Sol** and **GPT-6.1 Sol** are the near-flagship workhorses, and **GPT-6 Luna** is the fast, cheap tier. According to OpenAI's help center and press coverage, Free and Go users get the lighter models, Plus users get Sol in regular chat with Astra available inside ChatGPT Work and Codex, and the Pro tiers get Astra in chat (shown as GPT-6 Pro). In the API, all four current flagship models list a 1.05M-token context window on OpenAI's [models page](https://developers.openai.com/api/docs/models)." },
-    { h3: "Google's lineup in Gemini" },
-    { p: "**Gemini 4 Argon** is Google's new flagship and the only Gemini 4 model so far. It reached the Gemini app and AI Mode in Search for Google AI Pro and Ultra subscribers on October 13, 2026. Below it sit Gemini 3.1 Pro and the fast Gemini 3.x Flash models. Google's [subscriptions page](https://gemini.google/us/subscriptions/) lists the Flash-Lite model for free users, Flash for AI Plus, and Gemini 4 Argon plus Pro and Flash for AI Pro and Ultra." },
-    { p: "**The practical takeaway:** on the free tiers, both companies give you their lighter models. You only get the frontier models (Astra or Argon) by paying, and on ChatGPT you need a Pro tier to use Astra in ordinary chat." },
+    { h2: "Are Gemini and ChatGPT the same? No" },
+    { p: "They are rival products from different companies. [ChatGPT](/tools/chatgpt) is made by OpenAI and runs OpenAI's GPT models. [Google Gemini](/tools/gemini) is made by Google and runs Google's Gemini models. Both are chat assistants with apps on web, iPhone and Android, and both offer free and paid plans, which is why they get confused. Your account, history and settings in one do not carry over to the other." },
 
-    { h2: "Pricing: free vs paid plans (as of October 2026)" },
-    { p: "Prices below come from the official [Google AI plans page](https://gemini.google/us/subscriptions/), [ChatGPT pricing](https://chatgpt.com/pricing) and OpenAI's [Pro plans help article](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-plans), plus reporting on the September changes. US prices; other countries differ." },
+    { h2: "Gemini 4 vs GPT-6.2: the models are now neck and neck" },
+    { h3: "Gemini 4: four models, sorted by plan" },
+    { p: "Google's Gemini 4 family has four members. **Hydrogen** is the fast default that free users get. **Neon** is the mid-tier model for analysis and coding, included with Google AI Pro. **Carbon** is Google's strongest model, in the Gemini app only on Google AI Ultra. **Argon**, the first Gemini 4 model from September, has left the app picker (9to5Google reports Neon took its place) but remains in the API. Our [Gemini 4 models explained](/blog/gemini-4-models-explained) guide covers each one." },
+    { h3: "GPT-6.2: Astra and Sol" },
+    { p: "OpenAI's newest pair is **GPT-6.2 Astra**, its frontier model for the hardest projects, and **GPT-6.2 Sol**, the efficient everyday model. OpenAI lists both for Plus, Pro, Enterprise and Edu users in ChatGPT Work (its agent mode) and Codex. Free and Go users get the lighter **GPT-6 Luna**. Pro adds what OpenAI calls Pro reasoning, powered by GPT-6 Astra." },
+    { h3: "How close are they?" },
+    { p: "On the Artificial Analysis Intelligence Index, GPT-6.2 Astra scores 62 at its highest setting, and Google cites 61 for Gemini 4 Neon. Google also says Neon ranked first on Artificial Analysis's Coding Agent Index at launch, while OpenAI reports Astra leading its own GDPval v2 tests. Each company picks the tests it wins, so treat the models as roughly equal. For a third contender, see [Claude Fable 5.2 vs GPT-6.2](/blog/claude-fable-5-2-vs-gpt-6-2)." },
+    { table: {
+      head: ["", "ChatGPT", "Gemini"],
+      rows: [
+        ["Free model", "GPT-6 Luna", "Gemini 4 Hydrogen"],
+        ["~$20 plan model", "GPT-6.2 Astra and Sol (Work and Codex)", "Gemini 4 Neon"],
+        ["Top model", "GPT-6.2 Astra, Pro reasoning on Pro ($100+)", "Gemini 4 Carbon on AI Ultra ($99.99+)"],
+        ["Released", "GPT-6.2: November 17, 2026", "Carbon Nov 10, Hydrogen Nov 12, Neon Nov 18, 2026"],
+        ["API price per 1M tokens (in / out)", "Astra $8 / $40, Sol $2 / $10", "Carbon $4 / $20, Neon $3 / $15, Hydrogen $1.50 / $7.50"],
+      ],
+    } },
+
+    { h2: "Price: Gemini is cheaper at every step" },
+    { p: "US prices per month from [ChatGPT pricing](https://chatgpt.com/pricing) and [Google AI plans](https://gemini.google/us/subscriptions/). Context is the working memory per chat in the app." },
     { table: {
       head: ["Tier", "ChatGPT", "Google Gemini"],
       rows: [
-        ["Free", "$0. Lighter GPT-6 models, capped uploads and images, ads in the US", "$0. Flash-Lite model, Deep Research, image generation and editing, 15 GB storage"],
-        ["Budget", "**Go:** $8/mo. Higher limits than Free, still shows ads in the US", "**AI Plus:** $4.99/mo. Flash model, Gemini in Gmail and Vids, 200 Flow credits, 400 GB storage"],
-        ["Main paid tier", "**Plus:** $20/mo. Ad-free, GPT-6 Sol in chat, Astra in Work and Codex, Deep Research, agent features", "**AI Pro:** $19.99/mo. Gemini 4 Argon, 1M-token context, Deep Research, Veo 3.1 Lite trial, 1,000 Flow credits, 5 TB storage"],
-        ["Power tiers", "**Pro:** $100, $200 or $500/mo, roughly 5x to 25x Plus usage, Astra in chat", "**AI Ultra:** $99.99/mo (5x Pro limits) or $199.99/mo (20x), Veo 3.1, up to 25,000 Flow credits, 20 TB+ storage"],
-        ["Teams", "Business from $20/user/mo (annual)", "Gemini Enterprise Business from $21/seat/mo"],
+        ["Free", "$0. GPT-6 Luna, ads (or fewer messages ad-free), 27K context", "$0. Gemini 4 Hydrogen, Deep Research, images, 32K context, 15 GB storage"],
+        ["Budget", "**Go, $8.** More messages and images, still has ads, 54K / 256K context", "**AI Plus, $4.99.** 2x free limits, 128K context, video, 400 GB storage"],
+        ["Main plan", "**Plus, $20.** No ads, GPT-6.2 in Work and Codex, expanded deep research, 54K / 256K", "**AI Pro, $19.99.** Gemini 4 Neon, 4x free limits, 1M context, 5 TB storage"],
+        ["Power", "**Pro, $100, $200 or $500.** Pro reasoning, 128K / 400K, no 5-hour Codex limit", "**AI Ultra, $99.99 or $199.99.** Gemini 4 Carbon, 5x or 20x Pro limits, from 20 TB"],
+        ["Teams", "Business $25/user monthly, $20 yearly (2+ users)", "Google Workspace and Gemini Enterprise plans (data not used for training or ads)"],
       ],
     } },
-    { p: "Two things stand out. First, Google bundles a lot of non-AI value: AI Pro includes 5 TB of Google storage, which on its own is worth real money if you would otherwise pay for Google One. Second, ChatGPT's two cheapest tiers carry ads in the US, while Plus and above are ad-free. If you hate ads but only want to pay a few dollars, Google AI Plus is the better deal." },
-    { p: "At the top end, OpenAI paused new sign-ups for the $200 Pro tier on September 10 during the Astra rollout, then added a $500 Pro tier at DevDay on September 29. Check the live pricing page before you upgrade, because availability and limits have shifted several times this fall." },
+    { p: "Gemini wins price for three reasons. Its cheapest paid plan costs $3 less than ChatGPT Go and has no ads. Its $19.99 plan includes 5 TB of Google storage, which you'd otherwise pay for separately. And eligible US college students can get Google AI Pro free for a year if they redeem by December 31, 2026 (it then renews at $19.99). Our [is Gemini free](/blog/is-gemini-free) and [is ChatGPT Plus worth it](/blog/is-chatgpt-plus-worth-it) guides break down each tier." },
+    { p: "**Winner: Gemini.**" },
 
-    { h2: "ChatGPT vs Gemini, feature by feature" },
+    { h2: "Free use: Gemini's free plan is better" },
+    { p: "Free Gemini gives you Gemini 4 Hydrogen, Deep Research, image generation and editing, Gemini Notebook and a 32K context with no ads. Free ChatGPT gives you GPT-6 Luna, limited deep research and image creation, and a taste of Codex and ChatGPT Work, with a 27K Instant context. The catch is ads: OpenAI began testing them in the US on February 9, 2026, and shows them on Free and Go. You can switch Free to an Ads-Free mode, but OpenAI says that lowers message limits and removes image generation. Our [ChatGPT ads guide](/blog/chatgpt-ads-free-alternatives) shows how to turn them off." },
+    { p: "Gemini's free limits refresh every 5 hours up to a weekly cap, and Google doesn't publish the number of prompts. OpenAI doesn't publish exact free limits either." },
 
-    { h3: "Writing quality" },
-    { p: "Both write well, and both can be steered with instructions and examples. Public user feedback tends to favor ChatGPT for drafting emails, marketing copy and structured documents, because it follows formatting instructions closely and keeps a steady tone across long outputs. Gemini's writing has improved a lot with the 3.x and 4 generations and is especially handy inside Docs and Gmail, where it drafts directly in place with your existing text as context." },
-    { p: "If writing quality is your top priority, it is also worth testing [Claude](/tools/claude); our [Claude vs ChatGPT comparison](/blog/claude-vs-chatgpt) covers that matchup in detail." },
+    { h2: "Writing: ChatGPT is slightly more polished" },
+    { p: "Both write well and both follow examples and style instructions. In public user reviews, ChatGPT gets more praise for drafting emails, marketing copy and structured documents with steady tone and formatting. Gemini's advantage is placement: on AI Plus it works inside Gmail, and on AI Pro inside Docs too, so it drafts with your existing text as context." },
+    { p: "If writing quality is your top priority, also try [Claude](/tools/claude); our [Claude vs ChatGPT](/blog/claude-vs-chatgpt) comparison covers that matchup." },
     { p: "**Winner: ChatGPT, narrowly.**" },
 
-    { h3: "Coding" },
-    { p: "For quick snippets, debugging and explaining code in chat, the two are close. The real difference is the tooling around them. ChatGPT Plus includes [OpenAI Codex](/tools/openai-codex), which runs coding tasks in cloud sandboxes and on your machine and returns pull requests, and Plus users get GPT-6 Astra inside Codex as it rolls out. OpenAI also merged its browser and agent features into the ChatGPT desktop app after retiring the standalone Atlas browser." },
-    { p: "Google's developer story is spread across more products: Antigravity (Google's agentic IDE), [Jules](/tools/jules) for asynchronous coding tasks on your GitHub repos, and [Google AI Studio](/tools/google-ai-studio) for prototyping with Gemini models. Gemini 4 Argon is available in Antigravity, though reports differ on whether AI Pro or only AI Ultra gets it." },
-    { p: "For a wider look at editors and agents, see our [best AI coding tools](/blog/best-ai-coding-tools) roundup." },
-    { p: "**Winner: ChatGPT,** mainly because Codex is more established and bundled with Plus." },
+    { h2: "Coding: ChatGPT wins on value at $20" },
+    { p: "ChatGPT Plus includes [OpenAI Codex](/tools/openai-codex) with GPT-6.2 Astra and Sol. OpenAI estimates 6 to 50 local Codex messages per 5 hours on Astra and 17 to 180 on Sol, depending on task size, and you can buy credits for more. Pro removes the 5-hour limit." },
+    { p: "Gemini's route is [Google Antigravity](/tools/google-antigravity), Google's agentic IDE, where AI Pro and Ultra users get Gemini 4 Neon (and Ultra gets Carbon). Google AI Pro lists only \"entry\" rate limits there, and Google doesn't publish message estimates. Neon is a strong coding model on paper, ranked first on Artificial Analysis's Coding Agent Index per Google, and the API is cheaper: Neon costs $3 / $15 per million tokens versus $8 / $40 for Astra. Developers who prototype in [Google AI Studio](/tools/google-ai-studio) also get a free API tier for Hydrogen." },
+    { p: "**Winner: ChatGPT** for a $20 subscription. **Gemini** if you pay per token through the API. See our [best AI coding tools](/blog/best-ai-coding-tools) for the wider field." },
 
-    { h3: "Research and web search" },
-    { p: "Both have a Deep Research mode that reads dozens of pages and returns a cited report. Gemini's version is available even on the free plan and can pull in your Gmail and Drive content when you allow it, which makes it strong for internal research. ChatGPT's Deep Research is included on Plus with a monthly allowance, and its newer **ChatGPT Work** agent goes further by producing finished documents, spreadsheets and presentations from a research task." },
-    { p: "Gemini also has Google Search underneath it, and Gemini 4 Argon now powers AI Mode in Search for paying subscribers. For quick factual lookups with sources on every line, a dedicated answer engine still beats both; see our [Perplexity vs ChatGPT comparison](/blog/perplexity-vs-chatgpt). For research grounded only in your own files, Google's [Gemini Notebook](/tools/notebooklm) (formerly NotebookLM) is excellent, and our [NotebookLM guide](/blog/how-to-use-notebooklm) walks through it." },
-    { p: "**Winner: tie.** Gemini for research across your Google data, ChatGPT for turning research into deliverables." },
-
-    { h3: "Image generation" },
-    { p: "ChatGPT uses **ChatGPT Images 2.0** (the gpt-image-2 model), released in April 2026 on every plan. It can reason about a layout before drawing, render text accurately, and produce several consistent images from one prompt. Paid plans get higher limits and the thinking mode for images." },
-    { p: "Gemini uses Google's **Nano Banana** image models, including [Nano Banana Pro](/tools/nano-banana-pro), which are especially good at editing an existing photo: changing a background, swapping an outfit or keeping a character consistent across shots. Free users get image generation and editing with limited Nano Banana Pro access; paid tiers raise the limits." },
-    { p: "**Winner: tie.** ChatGPT for posters, diagrams and text-heavy images; Gemini for photo editing." },
-
-    { h3: "Video generation" },
-    { p: "This one is not close. OpenAI discontinued its Sora app in April 2026, and ChatGPT plans no longer include video generation. Gemini paid plans include video: AI Plus has basic video generation, AI Pro gets a limited trial of Veo 3.1 Lite plus 1,000 monthly credits in Google Flow, and AI Ultra gets full Veo 3.1. Google has also been rolling out [Gemini Omni](/tools/gemini-omni), its newer multimodal video model for generating and editing clips." },
-    { p: "If video is central to your work, compare dedicated tools in our [best AI video generators](/blog/best-ai-video-generators) guide." },
+    { h2: "Research: Gemini does more for free" },
+    { p: "Both have Deep Research, which reads many pages and returns a cited report. Gemini includes it on the free plan (it uses more of your limit than a normal chat) and can draw on Gmail and Drive when you allow it. ChatGPT's deep research is limited on Free and expanded on Plus, and ChatGPT Work can turn research into finished files. For research grounded only in your own documents, Google's [Gemini Notebook](/tools/notebooklm) is free with up to 100 notebooks. For quick sourced answers, a search engine like [Perplexity](/tools/perplexity) beats both; see [Perplexity vs ChatGPT](/blog/perplexity-vs-chatgpt)." },
     { p: "**Winner: Gemini.**" },
 
-    { h3: "Google Workspace vs the ChatGPT ecosystem" },
-    { p: "Gemini's biggest advantage is placement. On paid plans it sits inside Gmail, Docs, Sheets, Slides, Drive, Meet and Vids, and on Android it replaces the old Google Assistant. It can summarize a thread, draft a reply or pull figures from a Drive file without copy and paste. **Gems** let you save custom assistants with your own instructions." },
-    { p: "ChatGPT's ecosystem is broader but lives mostly inside ChatGPT itself: custom GPTs, projects, memory, apps from third parties that run inside the chat, connectors to Google Drive, Microsoft 365, Slack and GitHub, plus the desktop app with Codex and Work. ChatGPT Work can act across files and apps, including Google Workspace and Microsoft 365, so Workspace users are not locked out of ChatGPT either." },
-    { p: "**Winner: Gemini** for Google users; **ChatGPT** for everyone else, especially Microsoft 365 shops." },
-
-    { h3: "Context window and long files" },
-    { p: "Google states a 1M-token context window for Gemini on Google AI Pro, enough for several long books or a large codebase in one conversation. OpenAI's API models now match that at 1.05M tokens, but OpenAI does not advertise a 1M window for consumer ChatGPT plans, and third-party reports put Plus well below it. If you regularly paste huge documents or upload long transcripts, Gemini is the safer bet today." },
+    { h2: "Long files: Gemini holds four times more" },
+    { p: "Google lists a 1M-token context on Google AI Pro and Ultra, enough for several long books or a large codebase. ChatGPT Plus lists 54K on Instant and 256K on reasoning models; only Pro reaches 400K. Both companies' APIs offer about 1M tokens, but in the apps Gemini is far ahead. On free plans they are close: 32K for Gemini, 27K for ChatGPT Instant." },
     { p: "**Winner: Gemini.**" },
 
-    { h3: "Voice and mobile" },
-    { p: "Both have strong mobile apps with real-time voice. ChatGPT's voice mode is the more popular conversational partner for tutoring, language practice and thinking out loud. Gemini Live is deeply wired into Android: it can see your screen or camera, control phone features and hand off to Google apps like Maps and Calendar. On iPhone the gap narrows, since Gemini cannot integrate as deeply with iOS." },
-    { p: "**Winner: Gemini on Android, ChatGPT on iPhone.**" },
+    { h2: "Images: a tie, with different strengths" },
+    { p: "ChatGPT got **Images 2.6** on November 4, 2026, on every plan. OpenAI says it generates about 50% faster, keeps characters and products consistent across edits, and can animate images into GIFs. It is the better pick for posters, diagrams and anything with text. Pro gets unlimited image creation." },
+    { p: "Gemini uses Google's Nano Banana image models for generation and editing on every plan, with limited [Nano Banana Pro](/tools/nano-banana-pro) access free in Google Flow. Users praise it for editing real photos: swapping backgrounds, changing outfits, keeping a face consistent. Our [best AI image generators](/blog/best-ai-image-generators) guide compares both with Midjourney and others." },
+    { p: "**Winner: tie.** ChatGPT for text, layouts and GIFs; Gemini for photo editing." },
 
-    { h3: "Privacy and data controls" },
-    { p: "On consumer plans, both companies may use your conversations to improve their models unless you change settings. ChatGPT lets you turn off model training in Data Controls and use Temporary Chats that are not saved to history. Gemini ties this to the **Gemini Apps Activity** setting; Google notes that human reviewers may read some conversations to improve its products, so it advises against entering anything confidential. ChatGPT Free and Go also show ads in the US, which some users see as a privacy trade-off." },
-    { p: "Business plans from both vendors (ChatGPT Business and Enterprise, Gemini Enterprise and Workspace) exclude your data from training by default and add admin controls. For sensitive work, use one of those, not a personal account." },
-    { p: "**Winner: tie.** Read the current settings on your plan." },
+    { h2: "Video: only Gemini still makes video" },
+    { p: "OpenAI discontinued the Sora app on April 26, 2026, and the Sora API on September 24, 2026. ChatGPT can make animated GIFs but no longer generates video. Gemini's paid plans include video with [Gemini Omni](/tools/gemini-omni) Flash, which takes text, images, audio and video as input and lets you edit clips through conversation. AI Plus includes 200 Google Flow credits a month, Pro 1,000 and Ultra 10,000 or 25,000. The free plan doesn't include video generation." },
+    { p: "**Winner: Gemini.** Dedicated tools are in our [best AI video generators](/blog/best-ai-video-generators) guide." },
 
-    { h2: "Feature comparison table" },
-    { table: {
-      head: ["Feature", "ChatGPT", "Gemini"],
-      rows: [
-        ["Flagship model", "GPT-6 Astra (Pro tiers in chat; Plus in Work and Codex)", "Gemini 4 Argon (AI Pro and Ultra)"],
-        ["Consumer context window", "Not published at 1M for consumer plans", "1M tokens on AI Pro"],
-        ["Deep Research", "Plus and up, monthly allowance", "Yes, including free plan"],
-        ["Image generation", "ChatGPT Images 2.0, all plans", "Nano Banana models, all plans"],
-        ["Video generation", "No (Sora discontinued)", "Yes, Veo 3.1 and Gemini Omni on paid plans"],
-        ["Coding agent", "Codex, included with Plus", "Antigravity, Jules, AI Studio"],
-        ["Office integration", "Connectors and Work agent across Google and Microsoft apps", "Native in Gmail, Docs, Sheets, Drive, Meet"],
-        ["Custom assistants", "Custom GPTs and projects", "Gems"],
-        ["Ads", "Free and Go in the US", "None mentioned on plan page"],
-        ["Cheapest paid plan", "Go, $8/mo", "AI Plus, $4.99/mo"],
-      ],
-    } },
+    { h2: "Voice: Gemini Live gives more for free" },
+    { p: "Both apps have real-time voice. Gemini Live lets free users on Android and iPhone share their camera or screen, and on Android it ties into Google apps. ChatGPT includes voice on Free, but OpenAI lists \"voice with video\" only from Go upward, and Plus and Pro get more voice time. Many people still prefer ChatGPT's voice for tutoring and language practice, so try both." },
+    { p: "**Winner: Gemini,** especially on Android." },
 
-    { shot: "gemini", caption: "Gemini runs across Google apps, with Gemini 4 Argon on Google AI Pro and Ultra." },
+    { h2: "Privacy: ChatGPT is slightly simpler to lock down" },
+    { p: "Both companies may train on consumer chats by default. In ChatGPT, turn off **Improve the model for everyone** under Settings > Data controls, and your history stays. Temporary Chats are never used for training and are kept up to 30 days for safety. Google controls Gemini training through the Gemini History setting, and Temporary chats are not used for training. Google also says a subset of Gemini chats is read by human reviewers and that reviewed chats are kept for up to three years, so don't share anything confidential." },
+    { p: "Business plans from both (ChatGPT Business, Enterprise and Edu; Google Workspace and Gemini Enterprise) don't train on your data by default. Use one of those for work data." },
+    { p: "**Winner: ChatGPT, narrowly.**" },
 
-    { h2: "Pros and cons" },
-    { h3: "ChatGPT" },
-    { ul: [
-      "**Pros:** consistent writing and instruction following, Codex and the Work agent included with Plus, strong image generation, the largest third-party app and GPT ecosystem.",
-      "**Cons:** no video generation, ads on Free and Go in the US, frontier Astra model in chat requires a $100+ Pro tier, plan changes this fall have been confusing.",
-    ] },
-    { h3: "Gemini" },
-    { ul: [
-      "**Pros:** native in Gmail, Docs and Android, 1M-token context, video with Veo and Omni, cheap AI Plus tier, 5 TB storage bundled with AI Pro, Deep Research on the free plan.",
-      "**Cons:** best features need a paid plan and a Google-centric workflow, developer tools spread across several products, human review of conversations unless you turn activity off.",
-    ] },
+    { h2: "Ads: Gemini has none, ChatGPT shows them on two plans" },
+    { p: "ChatGPT shows ads to adults on Free and Go. OpenAI says ads don't influence answers and that accounts identified as under 18 don't see them. Plus, Pro, Business, Enterprise and Edu are ad-free. Google's Gemini plans page doesn't mention ads in the Gemini app on any consumer plan. If you want a paid plan with no ads for under $10, only Google AI Plus fits." },
+    { p: "**Winner: Gemini.**" },
 
-    { h2: "Who should pick which" },
-    { h3: "Choose ChatGPT if..." },
-    { ul: [
-      "You write a lot and want reliable, well-formatted drafts with minimal steering.",
-      "You code and want an agent (Codex) included in a $20 plan.",
-      "You use Microsoft 365, Slack or a mix of tools rather than Google Workspace.",
-      "You want custom GPTs or a big library of third-party apps inside your assistant.",
-    ] },
+    { shot: "gemini", caption: "Google Gemini: free with Gemini 4 Hydrogen, Neon on Google AI Pro, Carbon on Ultra." },
+
+    { h2: "Choose Gemini or ChatGPT" },
     { h3: "Choose Gemini if..." },
     { ul: [
-      "Your email, documents and files already live in Google Workspace.",
-      "You use an Android phone and want an assistant that controls it.",
-      "You regularly work with very long PDFs, transcripts or codebases.",
-      "You want video generation, or you would pay for Google storage anyway.",
+      "You want the best free plan with no ads.",
+      "Your email and files live in Gmail, Docs and Drive.",
+      "You work with long PDFs, transcripts or codebases (1M tokens on AI Pro).",
+      "You want video generation, or you'd pay for Google storage anyway.",
+      "You're a US college student and can claim a free year of AI Pro by December 31, 2026.",
     ] },
-    { h3: "Use both if..." },
-    { p: "Many people pay for one and use the other's free tier. A common split is ChatGPT Plus for writing and coding, with Gemini free for Deep Research and quick questions inside Google apps. If you want a third opinion, our [best ChatGPT alternatives](/blog/best-chatgpt-alternatives) guide covers Claude, Perplexity, Copilot and more, and our [DeepSeek vs ChatGPT](/blog/deepseek-vs-chatgpt) piece looks at the leading open-weight option." },
+    { h3: "Choose ChatGPT if..." },
+    { ul: [
+      "You code and want an agent (Codex with GPT-6.2) included in a $20 plan.",
+      "You write a lot and want consistent, well-formatted drafts.",
+      "You need images with readable text, or animated GIFs.",
+      "You use Microsoft 365, Slack or GitHub more than Google apps. ChatGPT connects to Google Drive, SharePoint and GitHub through apps.",
+    ] },
+    { h3: "Use both" },
+    { p: "A common setup is ChatGPT Plus for writing and coding, with free Gemini for Deep Research and long files. For other options, see our [best ChatGPT alternatives](/blog/best-chatgpt-alternatives) and [Claude vs Gemini](/blog/claude-vs-gemini)." },
 
     { h2: "FAQ" },
+    { h3: "Are Gemini and ChatGPT the same?" },
+    { p: "No. Gemini is Google's AI assistant, running Google's Gemini 4 models. ChatGPT is OpenAI's assistant, running OpenAI's GPT-6 and GPT-6.2 models. They are competitors with separate accounts, plans and apps." },
     { h3: "Is Gemini better than ChatGPT?" },
-    { p: "Neither is better at everything. Gemini is better for Google Workspace users, Android owners, very long documents and video generation. ChatGPT is better for consistent writing, agentic coding with Codex and its wider app ecosystem. On raw model quality, Gemini 4 Argon and GPT-6 Astra are close, so your existing tools should decide." },
+    { p: "For most people on a budget, yes: Gemini has the better free plan, cheaper paid plans, a bigger context window and video generation. ChatGPT is better for coding with Codex, polished writing and images with text. The underlying models score within a point or two of each other." },
+    { h3: "Which is better for coding, Gemini or ChatGPT?" },
+    { p: "ChatGPT, for a $20 subscription, because Plus includes Codex with GPT-6.2 Astra and Sol and published usage estimates. Gemini 4 Neon is a strong coding model and cheaper through the API, so developers paying per token may prefer Gemini." },
+    { h3: "Which is better for students?" },
+    { p: "Gemini. Eligible US college students can get Google AI Pro free for one year if they redeem by December 31, 2026, which includes Gemini 4 Neon and a 1M-token context. Set a reminder, because it renews at $19.99 a month." },
+    { h3: "Which is better for free use?" },
+    { p: "Gemini. Its free plan has Gemini 4 Hydrogen, Deep Research, images and a 32K context with no ads. Free ChatGPT shows ads unless you switch to Ads-Free mode, which lowers your limits." },
     { h3: "Is ChatGPT Plus or Google AI Pro better value?" },
-    { p: "Both cost about $20 a month. Google AI Pro includes Gemini 4 Argon, a 1M-token context, video credits and 5 TB of storage, which is a lot of bundled value. ChatGPT Plus includes Codex, the Work agent and an ad-free experience. If you would pay for Google storage anyway, AI Pro wins on value." },
-    { h3: "Which is better for coding, ChatGPT or Gemini?" },
-    { p: "For most developers, ChatGPT is the safer pick because Codex is mature and included with Plus, with GPT-6 Astra available inside it. Gemini 4 Argon is a strong coding model too, available through Antigravity, Jules and the API. Our best AI coding tools guide compares the wider field." },
-    { h3: "Is Gemini free to use?" },
-    { p: "Yes. Gemini's free plan includes the Flash-Lite model, Deep Research, image generation and editing, and 15 GB of storage. Gemini 4 Argon, the 1M-token context and video generation need a paid plan, starting with Google AI Plus at $4.99 a month for basic video and AI Pro at $19.99 for Argon." },
-    { h3: "Which has the bigger context window?" },
-    { p: "In the consumer apps, Gemini. Google lists a 1M-token context window on Google AI Pro. OpenAI's API models list 1.05M tokens, but OpenAI does not advertise a 1M window for consumer ChatGPT plans. For very long uploads in the app, Gemini is the safer choice today." },
+    { p: "Google AI Pro, for most people: $19.99 gets Gemini 4 Neon, a 1M-token context, video credits and 5 TB of storage. ChatGPT Plus at $20 is better value if you'll use Codex and ChatGPT Work regularly." },
     { h3: "Can ChatGPT make videos like Gemini?" },
-    { p: "No, not anymore. OpenAI discontinued its Sora app in April 2026, and no ChatGPT plan includes video generation. Gemini paid plans include video through Veo 3.1 and the newer Gemini Omni model, with the most credits on AI Ultra." },
+    { p: "No. OpenAI shut down the Sora app on April 26, 2026, and its API on September 24, 2026. ChatGPT can animate images into GIFs with Images 2.6, but full video generation is only on Gemini's paid plans." },
 
     { h2: "Final verdict" },
-    { p: "**ChatGPT** is still the better default if you want one assistant for writing, coding and agents, and you do not live in Google's apps. **Gemini** is the better choice for Google Workspace and Android users, anyone who works with very long files, and anyone who wants video generation, especially now that Gemini 4 Argon has closed most of the model gap. Start on both free tiers, run your real tasks for a week, then pay for whichever saves you more time." },
+    { p: "**Gemini** is the better choice for most people in December 2026: a stronger free plan, no ads, cheaper paid tiers, a 1M-token context and video, with Gemini 4 Neon matching GPT-6.2 closely on independent tests. **ChatGPT** remains the better buy for developers who want Codex in a $20 plan and for writers and designers who value its polish and Images 2.6. Start on both free plans, run your real tasks for a week, then pay for the one that saves you more time." },
 
     { hr: true },
-    { p: "Compare more assistants in the [AI chat category](/categories/chat) and the [AI productivity category](/categories/productivity). If you build an AI assistant we have missed, you can [submit it for a listing](/submit)." },
+    { p: "Compare more assistants in the [AI chat category](/categories/chat). Built an AI assistant we missed? [Submit it for a listing](/submit)." },
   ],
 };
 

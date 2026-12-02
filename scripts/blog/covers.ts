@@ -4,6 +4,7 @@
 //   npx tsx --env-file=.env.local scripts/blog/covers.ts <dir>            # render <dir>/<slug>.jpg
 //   npx tsx --env-file=.env.local scripts/blog/covers.ts <dir> --upload   # set as thumbnails
 //   add --force to replace thumbnails that are already set
+//   add --only=slug-a,slug-b to render or upload just those posts
 //
 // Tools come from the post's first { logos } block, or else its first
 // /tools/<slug> links. "X vs Y" posts get a head-to-head layout, posts about
@@ -123,7 +124,8 @@ async function main() {
   if (!out) throw new Error("usage: covers.ts <dir> [--upload] [--force]");
   mkdirSync(out, { recursive: true });
   const force = process.argv.includes("--force");
-  const posts = await loadPosts();
+  const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",");
+  const posts = (await loadPosts()).filter((p) => !only || only.includes(p.slug));
   const existing = new Map(
     (await prisma.blogPost.findMany({ select: { slug: true, thumbnailMediaId: true } })).map((p) => [p.slug, p.thumbnailMediaId])
   );
