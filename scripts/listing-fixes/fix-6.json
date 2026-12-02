@@ -1,0 +1,70 @@
+[
+ {
+  "slug": "grok-imagine",
+  "note": "Third-party site (grokimgai.com), not xAI. Kept per the 2026-11-14 rule for model-named wrapper sites, but renamed and labeled so readers are not misled. Pricing verified on grokimgai.com/pricing 2026-12-02.",
+  "changes": {
+   "name": "GrokImgAI",
+   "tagline": "Unofficial site selling credit plans for xAI's Grok Imagine image model",
+   "description": "GrokImgAI (grokimgai.com) is an independent website, not run by xAI, that lets you generate and edit images with the Grok Imagine model from text or reference photos on monthly credit plans. The official Grok Imagine is built into xAI's Grok app at grok.com, so compare it with a Grok subscription before you pay.",
+   "longDescription": "An independent web studio, not operated by xAI, for making and editing images with Grok Imagine from text prompts or reference photos. Plans are monthly credit subscriptions; the official Grok Imagine is part of the Grok app.",
+   "pricing": "PAID",
+   "priceFrom": "$29.90/mo",
+   "pros": ["Image generation and editing in one web studio", "Works from text prompts or reference photos", "Monthly or yearly credit plans, 20% off yearly"],
+   "cons": ["Not affiliated with xAI; the official Grok Imagine is inside the Grok app", "No free plan; Starter is $29.90/mo with 1,500 credits", "Credits are shared between image and video jobs"],
+   "seoTitle": "GrokImgAI: Unofficial Grok Imagine Site, Plans and Credits",
+   "seoDescription": "GrokImgAI is a third-party site, not run by xAI, that sells Grok Imagine image credits from $29.90/mo. See how it compares with the official Grok app.",
+   "metaKeywords": "grokimgai, grokimgai.com, grok imagine unofficial site, grok imagine credits, grok imagine alternative"
+  }
+ },
+ {
+  "slug": "minimax-h3",
+  "note": "Third-party site (minimax-h3.com) that discloses it is not affiliated with MiniMax. Official H3 is in Hailuo AI and the MiniMax API (minimax.io/blog/minimax-h3). Pricing verified on minimax-h3.com/pricing 2026-12-02.",
+  "changes": {
+   "name": "MiniMax-H3.com",
+   "tagline": "Independent pay-as-you-go site for MiniMax's H3 video model, not run by MiniMax",
+   "description": "MiniMax-H3.com is an independent third-party site, not operated by MiniMax, that sells credit packs for generating 2K videos with synchronized audio using MiniMax's H3 model, guided by text, first and last frames, or image, video and audio references. MiniMax itself offers H3 in its Hailuo AI app and API, and has released open weights.",
+   "longDescription": "A third-party browser workspace, not run by MiniMax, for MiniMax H3 video generation with multimodal references and 2K output with stereo audio, paid with credit packs that never expire.",
+   "pricing": "PAID",
+   "priceFrom": "$9.90 credit pack",
+   "pros": ["Credits never expire and there is no subscription", "Up to nine image, three video and three audio references per generation", "2K output with synchronized stereo audio"],
+   "cons": ["Not affiliated with MiniMax; the official H3 is in Hailuo AI and the MiniMax API", "Pack prices are shown as discounts from higher list prices", "Commercial use depends on this site's terms as well as MiniMax's"],
+   "seoTitle": "MiniMax-H3.com: Third-Party MiniMax H3 Video Site, Pricing",
+   "seoDescription": "MiniMax-H3.com is an independent site, not run by MiniMax, selling credit packs for H3 2K video with audio. Packs from $9.90. Compare with Hailuo AI.",
+   "metaKeywords": "minimax-h3.com, minimax h3 site, minimax h3 credits, minimax h3 unofficial, hailuo h3 alternative"
+  }
+ },
+ {
+  "slug": "qwen-tts",
+  "note": "Third-party site (qwentts.app), not Alibaba. Official models are the open-source Qwen3-TTS (listed at /tools/qwen3-tts). Pricing verified on qwentts.app/pricing 2026-12-02.",
+  "changes": {
+   "name": "QwenTTS.app",
+   "tagline": "Unofficial browser site for text-to-speech and voice cloning with Qwen TTS models",
+   "description": "QwenTTS.app is an independent website, not run by Alibaba's Qwen team, for generating speech and cloning voices in the browser with Qwen text-to-speech models, in English, Chinese, Japanese and Korean. The official Qwen3-TTS models are open source under Apache 2.0 and free to run yourself.",
+   "longDescription": "A third-party browser front end, not operated by Alibaba, for Qwen text-to-speech and short-sample voice cloning, with a limited free tier and a monthly Pro plan.",
+   "pricing": "FREEMIUM",
+   "priceFrom": "$24.99/mo",
+   "pros": ["Runs in the browser with no setup", "Voice cloning from a short sample", "Free tier to try it"],
+   "cons": ["Not affiliated with Alibaba or the Qwen team", "Free tier allows 120 characters and one generation a day", "The underlying Qwen3-TTS models are free to run yourself"],
+   "seoTitle": "QwenTTS.app: Unofficial Qwen TTS Voice Site, Free Tier",
+   "seoDescription": "QwenTTS.app is a third-party browser site, not run by Alibaba, for Qwen text-to-speech and voice cloning. Free tier; Pro from $24.99/mo.",
+   "metaKeywords": "qwentts.app, qwen tts online, qwen tts unofficial site, qwen voice cloning online"
+  }
+ },
+ {
+  "slug": "qwen-image-2-1",
+  "note": "Third-party site (qwenimage21.app), not Alibaba. Qwen-Image-2.1 was released by Alibaba as open weights on 2026-09-20 under the Qwen Research License (commercial use needs a separate license). Pricing verified on qwenimage21.app/pricing 2026-12-02.",
+  "changes": {
+   "name": "QwenImage21.app",
+   "tagline": "Unofficial browser studio for Alibaba's Qwen-Image-2.1 image generation and editing",
+   "description": "QwenImage21.app is an independent website, not run by Alibaba, that offers Qwen-Image-2.1 in the browser for text-to-image generation and reference-based edits at 1K or 2K, including transparent backgrounds. Alibaba released Qwen-Image-2.1 as open weights under a research license that requires a separate license for commercial use, so check the terms before using outputs commercially.",
+   "longDescription": "A third-party browser studio, not operated by Alibaba, for Qwen-Image-2.1 text-to-image and reference editing, with free registration credits and one-time credit packs.",
+   "pricing": "FREEMIUM",
+   "priceFrom": "$19.99 one-time",
+   "pros": ["Free registration credits to try it", "Transparent background output", "One-time credit packs with no subscription"],
+   "cons": ["Not affiliated with Alibaba or the Qwen team", "Qwen-Image-2.1 ships under a research license, so commercial use needs care", "The free plan is 12 registration credits"],
+   "seoTitle": "QwenImage21.app: Unofficial Qwen-Image-2.1 Studio, Pricing",
+   "seoDescription": "QwenImage21.app is a third-party site, not run by Alibaba, for Qwen-Image-2.1 images and edits. 12 free credits, packs from $19.99. Check the license.",
+   "metaKeywords": "qwenimage21.app, qwen image 2.1 online, qwen image 2.1 unofficial site, qwen-image-2.1 browser"
+  }
+ }
+]

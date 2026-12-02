@@ -5,15 +5,15 @@ const post: Post = {
   title: "ElevenLabs vs Resemble AI vs Murf AI (2026): Which AI Voice Generator Should You Use?",
   excerpt:
     "ElevenLabs is the most complete self-serve voice platform, Murf AI is the voiceover studio for training and business content, and Resemble AI has moved from selling voices to detecting deepfakes. Here is how the three compare on pricing, voice cloning, safety and languages.",
-  seoTitle: "ElevenLabs vs Resemble AI vs Murf AI (2026) Compared",
+  seoTitle: "ElevenLabs vs Resemble AI vs Murf (2026): Prices Checked",
   seoDescription:
-    "ElevenLabs vs Resemble AI vs Murf AI compared on pricing, voice cloning, consent rules, languages and APIs, plus what Resemble's 2026 pivot means for buyers.",
+    "ElevenLabs vs Murf AI compared on price, voice cloning and languages, plus why Resemble AI stopped selling voices to new customers. Prices checked Dec 2026.",
   metaKeywords:
     "elevenlabs vs resemble ai vs murf ai, elevenlabs vs murf, resemble ai, resemble ai promo code, resemble ai pricing, voice clones, ai voice cloning, elevenlabs pricing, murf ai pricing, ai voice generator, text to speech, chatterbox tts",
   categories: ["reviews", "deep-dives"],
   body: [
     { p: "**Short verdict:** for most people in 2026, the real choice is between [ElevenLabs](/tools/elevenlabs) and [Murf AI](/tools/murf-ai). Pick ElevenLabs if you want the most natural voices, self-serve voice clones from the cheapest paid plan, and one account that covers narration, dubbing, sound effects and voice agents. Pick Murf AI if you produce eLearning, explainer videos and presentations, and want a studio that lines narration up with slides and video, plus integrations with Canva, Google Slides and PowerPoint." },
-    { p: "[Resemble AI](/tools/resemble-ai) needs a different answer. In an August 2026 post, its CEO explained that the company had stopped selling voice generation to new customers and moved its focus to deepfake detection, watermarking and identity verification. Existing voice customers are still supported, and its open-source Chatterbox models remain free to use. So if you searched \"resemble ai\" looking for a voice cloning subscription, you will not find one to sign up for today. This guide explains what Resemble still offers and when it belongs in your stack. Everything here is based on official pricing pages, product documentation and public user feedback as of October 2026." },
+    { p: "[Resemble AI](/tools/resemble-ai) needs a different answer. In an August 2026 post, its CEO explained that the company had stopped selling voice generation to new customers and moved its focus to deepfake detection, watermarking and identity verification. Existing voice customers are still supported, and its open-source Chatterbox models remain free to use. So if you searched \"resemble ai\" looking for a voice cloning subscription, you will not find one to sign up for today. This guide explains what Resemble still offers and when it belongs in your stack. Everything here is based on official pricing pages, product documentation and public user feedback, with prices rechecked in December 2026. We did not run hands-on tests." },
     { logos: ["elevenlabs", "resemble-ai", "murf-ai"] },
 
     { h2: "Quick verdict by use case" },
@@ -27,8 +27,8 @@ const post: Post = {
       "**A new Resemble AI voice cloning subscription:** not available to new customers. Look at ElevenLabs or the alternatives below.",
     ] },
 
-    { h2: "Pricing compared (as of October 2026)" },
-    { p: "Prices below come from each vendor's official pricing page in October 2026. Voice tools change plans and run promotions often, so confirm on the [ElevenLabs pricing page](https://elevenlabs.io/pricing), the [Murf AI pricing page](https://murf.ai/pricing) and the [Resemble AI pricing page](https://www.resemble.ai/pricing/) before you buy. Murf's pricing page loads its plan details dynamically, so we cross-checked its figures against recent pricing snapshots." },
+    { h2: "Pricing compared (December 2026)" },
+    { p: "ElevenLabs and Resemble AI prices below were rechecked on their official pricing pages on December 2, 2026. Voice tools change plans and run promotions often, so confirm on the [ElevenLabs pricing page](https://elevenlabs.io/pricing), the [Murf AI pricing page](https://murf.ai/pricing) and the [Resemble AI pricing page](https://www.resemble.ai/pricing/) before you buy. Murf's pricing page loads its plan details dynamically, so its plan prices are the ones we last confirmed in October 2026; the Falcon API price of 1 cent per minute was rechecked on Murf's API page in December." },
     { table: {
       head: ["Tool and plan", "Monthly price", "What it includes"],
       rows: [
@@ -44,10 +44,10 @@ const post: Post = {
         ["**Murf AI Enterprise**", "Custom/quote-based", "Voice cloning, security reviews, dedicated support."],
         ["**Murf Falcon API**", "About 1 cent per minute", "Text-to-speech API for voice agents, 150+ voices in 35+ languages."],
         ["**Resemble AI voice generation**", "Not sold to new customers", "Existing customers supported. Chatterbox models are open source and free to self-host."],
-        ["**Resemble AI detection (Flex / Team / Business)**", "$0 pay as you go / $350/mo / $1,000/mo", "Deepfake detection for audio, video and images, watermarking, identity enrollment. Enterprise is quote-based."],
+        ["**Resemble AI detection (Flex / Team / Business)**", "$0 pay as you go / $350/mo ($280 yearly) / $1,000/mo ($800 yearly)", "Deepfake detection for audio, video and images, watermarking, identity enrollment. Enterprise is quote-based."],
       ],
     } },
-    { p: "ElevenLabs often discounts the first month of Starter and Creator, so checkout can show less than the regular price. Murf meters the length of audio you generate, and unused time does not roll over." },
+    { p: "ElevenLabs often discounts the first month of Starter and Creator; in early December 2026 the first month was $1 on Starter and $11 on Creator, an offer the page says ends December 15. Murf meters the length of audio you generate, and unused time does not roll over." },
 
     { h2: "What each tool actually is" },
     { h3: "ElevenLabs" },

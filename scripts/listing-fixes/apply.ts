@@ -3,6 +3,8 @@
 //
 //   npx tsx --env-file=.env.local scripts/listing-fixes/apply.ts                       # validate only
 //   npx tsx --env-file=.env.local scripts/listing-fixes/apply.ts --write <backup.json>  # apply
+//   add --only=slug-a,slug-b to validate and apply just those tools; without it
+//   every fix is re-applied, overwriting owner edits made since
 //
 // --write first saves every touched tool's current values to <backup.json>.
 
@@ -36,6 +38,7 @@ const PRICING = new Set(["FREE", "FREEMIUM", "FREE_TRIAL", "PAID"]);
 const prisma = new PrismaClient();
 const writeIdx = process.argv.indexOf("--write");
 const backupPath = writeIdx > -1 ? process.argv[writeIdx + 1] : undefined;
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",");
 
 function problemsFor(f: Fix): string[] {
   const out: string[] = [];
@@ -67,8 +70,11 @@ async function main() {
     .filter((f) => /^fix-\d+\.json$/.test(f))
     .sort()
     .flatMap((f) => JSON.parse(readFileSync(path.join(dir, f), "utf8")) as Fix[])
-    .filter((f) => f.changes && Object.keys(f.changes).length > 0);
-  const unpublish: Unpublish[] = JSON.parse(readFileSync(path.join(dir, "unpublish.json"), "utf8"));
+    .filter((f) => f.changes && Object.keys(f.changes).length > 0)
+    .filter((f) => !only || only.includes(f.slug));
+  const unpublish: Unpublish[] = (JSON.parse(readFileSync(path.join(dir, "unpublish.json"), "utf8")) as Unpublish[]).filter(
+    (u) => !only || only.includes(u.slug),
+  );
 
   const tools = await prisma.tool.findMany({ select: { slug: true, published: true } });
   const known = new Map(tools.map((t) => [t.slug, t]));
