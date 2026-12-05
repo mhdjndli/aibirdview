@@ -6,6 +6,7 @@ export const CHECKOUT_SOURCES = {
   submitted: "After submitting",
   email: "Confirmation email",
   thanks: "Thanks page",
+  reminder: "Day-7 reminder",
   account: "Owner account",
 } as const;
 

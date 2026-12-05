@@ -218,6 +218,8 @@ model Submission {
   stripeSessionId       String?   @unique
   stripePaymentIntentId String?
   refundedAt            DateTime?
+  // When the day-7 "get listed today" reminder went out (one per submission).
+  reminderSentAt        DateTime?
 
   // if approved, the resulting Tool
   toolId String? @unique

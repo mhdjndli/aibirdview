@@ -469,3 +469,62 @@ export function ownerClaimApprovedEmail(args: { toolName: string }) {
   const cta = { label: "Sign in", url: `${SITE.url}/signin` };
   return { subject: title, html: notice({ eyebrow: "Owners", title, body, cta }), text: plain(title, body, cta) };
 }
+
+// -------- Day-7 same-day review reminder --------
+
+export function fastTrackReminderEmail(args: {
+  toolName: string;
+  contactName: string;
+  /** When the free review is due, e.g. "December 19". */
+  dueBy: string;
+  price: string;
+  fastTrackHours: number;
+  url: string;
+}) {
+  const tool = escapeHtml(args.toolName);
+  const subject = `${args.toolName} is still in the free queue`;
+  const preheader = `Free reviews can take until ${args.dueBy}. A same-day review is ${args.price}, with a full refund if we can't list it.`;
+
+  const html = shell({
+    preheader,
+    content: `
+      <tr><td style="padding:8px 32px 0;">
+        <h1 style="margin:24px 0 8px;font-size:24px;line-height:1.25;letter-spacing:-0.022em;color:${INK_900};font-weight:600;">
+          ${tool} is still in the free queue.
+        </h1>
+        <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK_700};">
+          Hi ${escapeHtml(args.contactName)}, a week ago you submitted <strong style="color:${INK_900};">${tool}</strong>. It's waiting in our free review queue, and free reviews can take until <strong style="color:${INK_900};">${escapeHtml(args.dueBy)}</strong>.
+        </p>
+      </td></tr>
+
+      <tr><td style="padding:0 32px 8px;">
+        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
+          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">Want it live sooner?</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
+            A same-day review is ${escapeHtml(args.price)}: we review ${tool} today and publish it within ${args.fastTrackHours} hours. If we can't list it, you get a full refund.
+          </p>
+          <a href="${escapeAttr(args.url)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Get listed today for ${escapeHtml(args.price)} →</a>
+        </div>
+      </td></tr>
+
+      <tr><td style="padding:18px 32px 24px;">
+        <p style="margin:0;font-size:14px;color:${INK_700};line-height:1.6;">
+          Happy to wait? There's nothing to do: we'll email you once ${tool} has been reviewed. This is the only reminder we'll send about it.
+        </p>
+      </td></tr>
+    `,
+  });
+
+  const text = `Hi ${args.contactName},
+
+A week ago you submitted ${args.toolName}. It's waiting in our free review queue, and free reviews can take until ${args.dueBy}.
+
+Want it live sooner? A same-day review is ${args.price}: we review it today and publish it within ${args.fastTrackHours} hours. If we can't list it, you get a full refund.
+${args.url}
+
+Happy to wait? There's nothing to do: we'll email you once it has been reviewed. This is the only reminder we'll send about it.
+
+The AI BirdView team`;
+
+  return { subject, html, text };
+}
