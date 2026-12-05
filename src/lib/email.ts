@@ -49,3 +49,38 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; id?: str
     return { ok: false, error: (err as Error).message };
   }
 }
+
+export type SentEmail = {
+  id: string;
+  to: string[];
+  from: string;
+  subject: string;
+  createdAt: string;
+  lastEvent: string;
+};
+
+/**
+ * One page (up to 100) of emails sent through Resend, newest first. The
+ * Resend account is shared with other projects, so only mail sent from
+ * aibirdview.com is returned. `next` is the cursor for the following page.
+ */
+export async function listSentEmails(after?: string): Promise<{ emails: SentEmail[]; next: string | null }> {
+  if (!resend) throw new Error("RESEND_API_KEY is not configured.");
+  const res = await resend.emails.list({ limit: 100, ...(after ? { after } : {}) });
+  if (res.error) throw new Error(res.error.message);
+  const page = res.data?.data ?? [];
+  return {
+    emails: page
+      .filter((e) => /@aibirdview\.com>?$/i.test(e.from.trim()))
+      .map((e) => ({
+        id: e.id,
+        to: e.to,
+        from: e.from,
+        subject: e.subject,
+        // Resend sends "2026-12-04 19:29:25.600000+00"; make it ISO 8601.
+        createdAt: new Date(e.created_at.replace(" ", "T").replace(/\+00$/, "Z")).toISOString(),
+        lastEvent: e.last_event,
+      })),
+    next: res.data?.has_more && page.length > 0 ? page[page.length - 1].id : null,
+  };
+}

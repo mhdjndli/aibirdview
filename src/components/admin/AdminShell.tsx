@@ -18,6 +18,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/submissions", label: "Submissions", icon: <InboxIcon /> },
       { href: "/admin/checkouts", label: "Checkouts", icon: <CartIcon /> },
+      { href: "/admin/emails", label: "Emails", icon: <MailIcon /> },
       { href: "/admin/tools", label: "Tools", icon: <ToolIcon /> },
       { href: "/admin/reviews", label: "Reviews", icon: <StarNavIcon /> },
       { href: "/admin/edits", label: "Owners & edits", icon: <InboxIcon /> },
@@ -159,6 +160,14 @@ function DashIcon() {
       <rect x="9.5" y="2.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
       <rect x="2.5" y="9.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
       <rect x="9.5" y="9.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+function MailIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2.5 4.5L8 8.6l5.5-4.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
