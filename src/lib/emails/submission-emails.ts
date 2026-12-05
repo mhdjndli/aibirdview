@@ -51,10 +51,10 @@ export function submitterConfirmationEmail(args: {
   fastTrack?: { url: string; price: string } | null;
 }) {
   const subject = `We've got ${args.toolName}: review starts now`;
-  const when = `within ${args.freeDays} days`;
+  const when = `usually within ${args.freeDays} days`;
   const preheader = args.fastTrack
-    ? `Your submission is in the free queue (live ${when}). Need it live today? Same-day review is ${args.fastTrack.price}.`
-    : `Your submission landed safely. It will be reviewed and go live ${when}.`;
+    ? `Your submission is in the free queue (reviewed ${when}). Need it live today? Same-day review is ${args.fastTrack.price}.`
+    : `Your submission landed safely. It will be reviewed ${when}.`;
   const fastTrackBlock = args.fastTrack
     ? `
       <tr><td style="padding:0 32px 8px;">
@@ -76,10 +76,10 @@ export function submitterConfirmationEmail(args: {
           Thanks, ${escapeHtml(args.contactName)}. We've got it.
         </h1>
         <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK_700};">
-          Your submission for <strong style="color:${INK_900};">${escapeHtml(args.toolName)}</strong> landed safely in our free review queue. It will be reviewed and go live ${when}.
+          Your submission for <strong style="color:${INK_900};">${escapeHtml(args.toolName)}</strong> landed safely in our free review queue. Free reviews take ${when}, and we list the tools that pass our editorial review.
         </p>
         <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK_700};">
-          As soon as it's published, we'll email you a link to your listing so you can see how it looks.
+          If it's approved, we'll email you a link to your listing as soon as it's published.
         </p>
       </td></tr>
 
@@ -104,7 +104,7 @@ ${fastTrackBlock}
 
   const text = `Thanks, ${args.contactName}.
 
-We've received your submission for ${args.toolName}. It will be reviewed and go live ${when}, and we'll email you as soon as it's published.
+We've received your submission for ${args.toolName}. Free reviews take ${when}, and we list the tools that pass our editorial review. If it's approved, we'll email you as soon as it's published.
 ${args.fastTrack ? `\nLaunching soon? Get listed today for ${args.fastTrack.price} (same-day review, full refund if we can't list it):\n${args.fastTrack.url}\n` : ""}
 What we received:
   Tool:     ${args.toolName}

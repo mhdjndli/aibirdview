@@ -3,7 +3,7 @@
 // - https://www.toolify.ai/submit (read in a browser; Cloudflare blocks scripts) : $99 one-time, "No queue, listed within 48 hours", permanent listing, dofollow links stated; site claims 5.1M+ monthly visits; listing "Open site" links carry no nofollow
 // - https://www.futuretools.io/submit-a-tool and https://www.futuretools.io/faq : free form; no reply promised; resubmit if not listed after a week; over 75% of submissions not approved; hand-reviewed; Visit button goes through an internal /go/ redirect
 // - https://help.producthunt.com/en/collections/19793093-launch-guide : launching costs nothing; launches go live at 12:01 AM Pacific; schedule up to 30 days ahead; team hand-picks which launches are featured; never ask for upvotes; relaunch needs a request if the last launch was under two months ago
-// - https://aibirdview.com/submit and repo src/lib/approve-submission.ts, src/lib/stripe.ts, src/lib/featured.ts : free submission live within 14 days; same-day review $9 (reviewed the same day, live within hours, full refund if it cannot be listed); featured placement $19 for 1 week, $29 for 2 weeks, $39 for 3 weeks, $49 for a full month; outbound "Visit" links on /tools pages carry rel="noopener noreferrer" with no nofollow (checked on /tools/peec-ai)
+// - https://aibirdview.com/submit and repo src/lib/approve-submission.ts, src/lib/stripe.ts, src/lib/featured.ts : free submissions reviewed within 30 days, editorial approval (changed 2026-12-04); same-day review $9 (reviewed the same day, live within hours, full refund if it cannot be listed); featured placement $19 for 1 week, $29 for 2 weeks, $39 for 3 weeks, $49 for a full month; outbound "Visit" links on /tools pages carry rel="noopener noreferrer" with no nofollow (checked on /tools/peec-ai)
 // - https://topai.tools/submit : no free option shown; Fast Track $47 one-time, live within 48 hours; Featured Listing $229 one-time, featured 7 days; refund if rejected; "Try Now" link followed, icon and pricing links nofollow; claims 3M+ monthly page views
 // - https://aitoolsdirectory.com/submit-tool and https://aitoolsdirectory.com/ads : free standard submission, no timeline; Fast Track $99, live in 3 days or less; featured rows $299-$499 per 30 days; listing links rel="noopener" (followed); AI-only, no waitlist products
 // - https://www.uneed.best/pricing and https://www.uneed.best/submit-a-tool : free queue at least 50 days out, dofollow needs a score of 20; Fast-track $19.99 (about 14 days, dofollow); Skip the line $39.99 (pick your date, dofollow guaranteed); claims 200K monthly visitors, 34,000 newsletter subscribers
@@ -39,7 +39,7 @@ const post: Post = {
       "**Best free launch:** Product Hunt. Free, but featuring on the homepage is an editorial call.",
       "**Biggest paid AI audience:** There's An AI For That, from $49, reviewed in 1-2 days.",
       "**Fastest paid listing:** Toolify ($99, within 48 hours) or TopAI.tools ($47, within 48 hours).",
-      "**Best free AI-only directories:** Future Tools (hand-picked, most submissions rejected), AIToolsDirectory and [AI BirdView](/submit) (live within 14 days).",
+      "**Best free AI-only directories:** Future Tools (hand-picked, most submissions rejected), AIToolsDirectory and [AI BirdView](/submit) (reviewed within 30 days).",
       "**Best for 'alternative to X' searches:** AlternativeTo and SaaSHub, both free.",
       "**Best for B2B buyers:** G2, free to claim a profile.",
       "**Best for developer tools:** Show HN (free) and DevHunt ($49 launch).",
@@ -55,7 +55,7 @@ const post: Post = {
         ["Toolify", "$99", "Within 48 hours", "5.1M+ monthly visits", "Followed link; no free option"],
         ["Future Tools", "Free", "Not promised", "Not stated", "75%+ rejected; links via internal redirect"],
         ["Product Hunt", "Free", "Pick a day, up to 30 days ahead", "Not stated", "Featuring is editorial"],
-        ["AI BirdView", "Free; $9 same-day", "Within 14 days, or same day", "Not published", "Followed link; featured from $19/week"],
+        ["AI BirdView", "Free; $9 same-day", "Free review within 30 days, or same day", "Not published", "Followed link; featured from $19/week"],
         ["TopAI.tools", "$47; $229 featured", "Within 48 hours", "3M+ monthly page views", "No free option; main link followed"],
         ["AIToolsDirectory", "Free; $99 fast track", "Free: no date; paid: 3 days or less", "Not stated", "Followed link"],
         ["Uneed", "Free; $19.99 or $39.99", "Free: 50+ days; paid: about 14 days or your date", "200K monthly visitors", "Dofollow on paid, or free with enough votes"],
@@ -101,8 +101,8 @@ const post: Post = {
       "**Limits:** never ask for upvotes or pay for them; Product Hunt's rules forbid it. If your last launch was under two months ago you need a relaunch request. Our [30-day AI launch checklist](/blog/how-to-launch-an-ai-tool) covers launch-day prep.",
     ] },
 
-    { h3: "5. AI BirdView: free in 14 days, or same day for $9" },
-    { p: "[AI BirdView](/submit) is the directory you're reading. Submitting is free, and free listings go live within 14 days. A $9 same-day review is done the same day and the listing goes live within hours, with a full refund if we can't list it. Every listing gets a written description, pricing, alternatives and a link to your site without nofollow." },
+    { h3: "5. AI BirdView: free review in 30 days, or same day for $9" },
+    { p: "[AI BirdView](/submit) is the directory you're reading. Submitting is free. Free submissions are reviewed within 30 days, and we list the tools that pass our editorial review. A $9 same-day review is done the same day and the listing goes live within hours, with a full refund if we can't list it. Every listing gets a written description, pricing, alternatives and a link to your site without nofollow." },
     { ul: [
       "**Price (Dec 2026):** free, or $9 for same-day review. Optional homepage featuring costs $19 for 1 week, $29 for 2 weeks, $39 for 3 weeks or $49 for a month. Featuring never changes what we write about a tool.",
       "**Who it's for:** live AI products with public pricing. Waitlist-only launches aren't accepted, and AI must be core to the product.",
@@ -196,7 +196,7 @@ const post: Post = {
     { p: "Spend your first week on the free listings: Product Hunt, Future Tools, AI BirdView, AIToolsDirectory, SaaSHub, AlternativeTo and G2. If you have $100 to $150, add There's An AI For That and Toolify, which have the largest AI audiences and fast, followed listings. Skip anything without a working submit page or a clear audience, and keep every listing's facts identical." },
 
     { hr: true },
-    { p: "Browse the [AI tools directory](/tools) to see how listings look, or the [AI marketing category](/categories/marketing) for launch and growth tools. Built an AI tool we haven't listed? [Submit it for free](/submit): it goes live within 14 days, or the same day for $9." },
+    { p: "Browse the [AI tools directory](/tools) to see how listings look, or the [AI marketing category](/categories/marketing) for launch and growth tools. Built an AI tool we haven't listed? [Submit it for free](/submit): free reviews take up to 30 days, or get listed the same day for $9." },
   ],
 };
 

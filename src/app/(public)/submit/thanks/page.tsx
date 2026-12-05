@@ -39,7 +39,7 @@ export default async function SubmitThanksPage({
   const featured = featurePlan(sub?.featuredPlacements[0]?.plan ?? (justPaid ? feature : null));
 
   let title = "Submission received.";
-  let body = `Your tool is in the free queue and will be reviewed and live within ${FREE_REVIEW_DAYS} days.`;
+  let body = `Your tool is in the free queue. Free reviews usually take up to ${FREE_REVIEW_DAYS} days, and we list the tools that pass our editorial review.`;
   let offers = false;
   if (!sub) {
     title = "We couldn't find that submission.";

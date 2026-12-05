@@ -28,14 +28,15 @@ export default async function SubmitPage() {
             Put your AI in front of the people who&apos;ll use it.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-ink-500">
-            Free to submit and live within {FREE_REVIEW_DAYS} days
-            {fastTrackPrice ? <>, or get listed today for {fastTrackPrice}</> : null}. We&apos;ll
-            email you a link as soon as your listing is published.
+            Free review usually within {FREE_REVIEW_DAYS} days
+            {fastTrackPrice ? <>, or get listed today for {fastTrackPrice}</> : null}. We list
+            the tools that pass our editorial review and email you a link as soon as yours is
+            published.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2 text-[12px]">
             {[
               "Free to submit",
-              fastTrackPrice ? `Same-day for ${fastTrackPrice}` : `Live within ${FREE_REVIEW_DAYS} days`,
+              fastTrackPrice ? `Same-day for ${fastTrackPrice}` : `Reviewed within ${FREE_REVIEW_DAYS} days`,
               ...(featuringEnabled() ? [`Featured from ${formatPrice(FEATURE_PLANS[0].cents)}/week`] : []),
               "Editorial integrity",
               "Verified badge",

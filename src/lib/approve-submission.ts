@@ -5,8 +5,11 @@ import { submitterApprovedEmail } from "@/lib/emails/submission-emails";
 import { SITE } from "@/lib/site";
 import { startSubmissionPlacements } from "@/lib/featured";
 
-// Free submissions are published at most this many days after they arrive.
-export const FREE_REVIEW_DAYS = Number(process.env.FREE_REVIEW_DAYS || 14);
+// Free submissions are reviewed within this many days of arriving; the ones
+// that pass are published by then. Fixed in code (not read from the
+// environment) so an old FREE_REVIEW_DAYS value on the host can't undercut the
+// paid same-day review. Submissions already queued keep their publishBy.
+export const FREE_REVIEW_DAYS = 30;
 // A paid same-day review is published at most this many hours after payment.
 export const FAST_TRACK_HOURS = Number(process.env.FAST_TRACK_HOURS || 12);
 

@@ -47,8 +47,8 @@ Set `DATABASE_URL=${{Postgres.DATABASE_URL}}` (private network, used at runtime)
 
 ## Submission auto-approval
 
-Free submissions are published automatically within 14 days
-(`FREE_REVIEW_DAYS`). Submitters can pay for a same-day review ($9 by default,
+Free submissions are reviewed within 30 days (`FREE_REVIEW_DAYS`, fixed in
+`src/lib/approve-submission.ts`); any not rejected by then are published. Submitters can pay for a same-day review ($9 by default,
 `FAST_TRACK_PRICE_CENTS`), which publishes within `FAST_TRACK_HOURS` (12) of
 payment. Each submission stores its own `publishBy` deadline; the sweep runs
 hourly from `src/instrumentation.ts`, which POSTs to `/api/cron/auto-approve`.

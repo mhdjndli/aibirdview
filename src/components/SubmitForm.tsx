@@ -60,7 +60,8 @@ export function SubmitForm({
         </h2>
         <p className="mt-3 text-[15px] leading-relaxed text-ink-600">
           We&apos;ve sent a confirmation to your email. Your tool is in the free
-          queue and will be reviewed and live within {submitted.freeDays} days.
+          queue. Free reviews usually take up to {submitted.freeDays} days, and we list
+          the tools that pass our editorial review.
         </p>
         {submitted.fastTrack && (
           <div className="mx-auto mt-6 max-w-md rounded-2xl border border-ink-200 bg-ink-0 p-5 text-left">
@@ -374,7 +375,7 @@ export function SubmitForm({
         <p className="text-[12px] text-ink-500">
           {total > 0
             ? "You'll pay securely with Stripe after submitting."
-            : `Free listings go live within ${freeDays} days.`}
+            : `Free reviews usually take up to ${freeDays} days.`}
         </p>
         <button
           type="submit"
@@ -435,7 +436,7 @@ function BoostOptions({
               <span>{formatPrice(fastTrackCents)}</span>
             </span>
             <span className="mt-1 block text-[13px] leading-relaxed text-ink-600">
-              {`Reviewed today and live within hours, instead of within ${freeDays} days. Full refund if we can't list it.`}
+              {`Reviewed today and live within hours, instead of waiting up to ${freeDays} days. Full refund if we can't list it.`}
             </span>
           </span>
         </label>

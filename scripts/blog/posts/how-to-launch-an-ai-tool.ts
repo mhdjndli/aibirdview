@@ -1,7 +1,7 @@
 // Sources checked 2026-12-01:
 // - https://help.producthunt.com/en/collections/19793093-launch-guide : launching is free; launches go live at 12:01 AM Pacific; schedule from tomorrow up to 30 days ahead; team hand-picks featured launches; never ask for upvotes; hunt your own product; relaunch request needed if the last launch was under two months ago
 // - https://news.ycombinator.com/showhn.html : Show HN must be something people can try that you made; no landing pages, signup pages, newsletters or fundraisers; make it easy to try without signup; don't ask friends to upvote
-// - https://aibirdview.com/submit and repo src/lib/approve-submission.ts, src/lib/stripe.ts, src/lib/featured.ts : free listing live within 14 days; $9 same-day review; featured from $19/week
+// - https://aibirdview.com/submit and repo src/lib/approve-submission.ts, src/lib/stripe.ts, src/lib/featured.ts : free review within 30 days (changed 2026-12-04); $9 same-day review; featured from $19/week
 // - https://theresanaiforthat.com/launch/ : $49 listing, $437 Maximum Exposure, 1-2 day average review; top package's ad bonus requires launching on TAAFT before any other platform
 // - https://www.toolify.ai/submit : $99, listed within 48 hours
 // - https://developers.openai.com/api/docs/bots : OAI-SearchBot is for search; sites that block it are left out of ChatGPT search answers; GPTBot is for training; settings are independent
@@ -60,7 +60,7 @@ const post: Post = {
 
     { h3: "Week 3 (days 15-21): directories and communities" },
     { ol: [
-      "**Day 15: submit to free directories.** Start with [AI BirdView](/submit) (free, live within 14 days, or same day for $9), Future Tools, AIToolsDirectory, SaaSHub and AlternativeTo, plus a free G2 profile if you sell to businesses. Our list of [where to submit your AI tool](/blog/best-ai-tool-directories) has every price, review time and link status.",
+      "**Day 15: submit to free directories.** Start with [AI BirdView](/submit) (free review within 30 days, or same day for $9), Future Tools, AIToolsDirectory, SaaSHub and AlternativeTo, plus a free G2 profile if you sell to businesses. Our list of [where to submit your AI tool](/blog/best-ai-tool-directories) has every price, review time and link status.",
       "**Day 16: decide on paid listings.** If you have about $150, There's An AI For That ($49, 1-2 day review) and Toolify ($99, within 48 hours) have the largest AI audiences. If you plan to buy TAAFT's $437 package, note that its ad bonus requires launching there before any other platform.",
       "**Day 17: schedule Product Hunt.** Product Hunt is free, launches go live at 12:01 AM Pacific Time, and you can schedule up to 30 days ahead. Pick a date about 10 days out. Hunt it yourself; you don't need a well-known hunter. Prepare the tagline, gallery (your screenshots plus the demo), and a first comment that explains why you built it.",
       "**Days 18-19: be useful in communities.** Answer questions in the forums, Slack and Discord groups and subreddits where your users already ask for help. Read each community's self-promotion rules first. Mention your tool only where it actually answers the question.",
@@ -123,7 +123,7 @@ const post: Post = {
     { p: "A good AI launch is mostly preparation: a sharp one-liner, a page that shows the product, a public price, a short demo, and consistent listings across directories before Product Hunt day. Do the free steps first, spend money only where the audience is proven, and keep shipping SEO pages after the launch spike fades." },
 
     { hr: true },
-    { p: "Browse launch and growth tools in the [AI marketing category](/categories/marketing). Launching an AI tool? [Submit it to AI BirdView](/submit): free and live within 14 days, or listed the same day for $9." },
+    { p: "Browse launch and growth tools in the [AI marketing category](/categories/marketing). Launching an AI tool? [Submit it to AI BirdView](/submit): free review within 30 days, or listed the same day for $9." },
   ],
 };
 
