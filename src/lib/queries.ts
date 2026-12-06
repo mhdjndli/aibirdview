@@ -42,7 +42,7 @@ const TOOL_INCLUDE = {
   tags: true,
   alternatives: {
     where: { toTool: { published: true } },
-    include: { toTool: { include: { category: true } } },
+    include: { toTool: { include: { category: true, reviews: { select: { stars: true } } } } },
   },
   reviews: { orderBy: { createdAt: "desc" as const } },
   logo: true,
@@ -117,11 +117,35 @@ export async function getCategoryPeers(categoryId: string, excludeSlugs: string[
 }
 
 /**
+ * Tools with a paid Spotlight running in a category. Each of its tool pages
+ * shows one as a "Sponsored alternative", and the category page lists them first.
+ */
+export async function getSponsoredInCategory(categoryId: string, excludeSlug?: string) {
+  return prisma.tool.findMany({
+    where: {
+      published: true,
+      categoryId,
+      featuredUntil: { gt: new Date() },
+      ...(excludeSlug && { slug: { not: excludeSlug } }),
+    },
+    select: TOOL_CARD_SELECT,
+    orderBy: { featuredUntil: "asc" },
+  });
+}
+
+/**
  * Blog posts for a tool page: posts about the tool (its own "<tool>-review"
  * first, then guides that link to the tool page), and its category's
  * best-of guides (see CATEGORY_SEO) that don't already appear.
  */
-export async function getPostsForTool(toolSlug: string, categoryGuides: string[], take = 4) {
+export async function getPostsForTool(tool: { id: string; slug: string }, categoryGuides: string[], take = 4) {
+  const toolSlug = tool.slug;
+  // A sponsored review the maker paid for (see ReviewOrder) is always listed, first and labeled.
+  const orders = await prisma.reviewOrder.findMany({
+    where: { toolId: tool.id, status: "PUBLISHED", postSlug: { not: null } },
+    select: { postSlug: true },
+  });
+  const sponsored = new Set(orders.map((o) => o.postSlug).filter((s): s is string => Boolean(s)));
   const posts = await prisma.blogPost.findMany({
     where: {
       published: true,
@@ -130,6 +154,7 @@ export async function getPostsForTool(toolSlug: string, categoryGuides: string[]
         { slug: `${toolSlug}-review` },
         { contentHtml: { contains: `/tools/${toolSlug}"` } },
         ...(categoryGuides.length ? [{ slug: { in: categoryGuides } }] : []),
+        ...(sponsored.size ? [{ slug: { in: [...sponsored] } }] : []),
       ],
     },
     select: { slug: true, title: true, excerpt: true, contentHtml: true },
@@ -137,9 +162,14 @@ export async function getPostsForTool(toolSlug: string, categoryGuides: string[]
   });
   const mentions = (p: (typeof posts)[number]) =>
     p.slug === `${toolSlug}-review` || p.contentHtml.includes(`/tools/${toolSlug}"`);
-  const slim = ({ slug, title, excerpt }: (typeof posts)[number]) => ({ slug, title, excerpt });
-  const review = posts.find((p) => p.slug === `${toolSlug}-review`);
-  const about = [...(review ? [review] : []), ...posts.filter((p) => p !== review && mentions(p))].slice(0, take);
+  const slim = ({ slug, title, excerpt }: (typeof posts)[number]) => ({ slug, title, excerpt, sponsored: sponsored.has(slug) });
+  const paid = posts.filter((p) => sponsored.has(p.slug));
+  const review = posts.find((p) => p.slug === `${toolSlug}-review` && !sponsored.has(p.slug));
+  const about = [
+    ...paid,
+    ...(review ? [review] : []),
+    ...posts.filter((p) => p !== review && !sponsored.has(p.slug) && mentions(p)),
+  ].slice(0, Math.max(take, paid.length));
   const guides = categoryGuides
     .map((g) => posts.find((p) => p.slug === g && !about.includes(p)))
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
@@ -269,6 +299,10 @@ export async function getPublishedPosts() {
       categories: { include: { category: true } },
     },
   });
+}
+
+export async function countPublishedPosts() {
+  return prisma.blogPost.count({ where: { published: true, publishedAt: { lte: new Date() } } });
 }
 
 const RELATED_STOPWORDS = new Set(

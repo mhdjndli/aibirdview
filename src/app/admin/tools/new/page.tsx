@@ -41,7 +41,7 @@ export default async function NewToolPage() {
           founded: "",
           featured: false,
           trending: false,
-          verified: true,
+          verified: false,
           published: true,
           swatchFrom: "#c8e6a8",
           swatchTo: "#8dc474",

@@ -5,8 +5,10 @@ import type { Pricing } from "@prisma/client";
 import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { isEmailVerified } from "@/lib/email-verification";
 import { FREE_REVIEW_DAYS, freePublishBy } from "@/lib/approve-submission";
-import { FAST_TRACK_PRICE_CENTS, fastTrackEnabled, formatPrice } from "@/lib/stripe";
-import { featurePlan, featuringEnabled } from "@/lib/featured";
+import { fastTrackEnabled } from "@/lib/stripe";
+import { FEATURE_PLANS, featurePlan, featuringEnabled } from "@/lib/featured";
+import { submissionOffer } from "@/lib/offers";
+import { subscribeConfirmed } from "@/lib/newsletter";
 import { SITE } from "@/lib/site";
 import {
   adminNotificationEmail,
@@ -38,6 +40,8 @@ const submissionSchema = z.object({
   // Optional paid extras, charged in one checkout right after submitting.
   fastTrack: z.boolean().optional(),
   featurePlan: z.string().optional().nullable(),
+  // Opted in to the newsletter (the address is already confirmed with a code).
+  newsletter: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -125,14 +129,18 @@ export async function POST(req: Request) {
     select: { id: true },
   });
 
+  if (v.newsletter) {
+    await subscribeConfirmed(v.email.trim().toLowerCase(), "submit").catch((err) =>
+      console.error("[newsletter] Opt-in from submit failed", (err as Error).message)
+    );
+  }
+
   // `src` tells /admin/checkouts which link was clicked.
   const checkout = `${SITE.url}/api/checkout/submission?submission=${submission.id}`;
-  const fastTrack = fastTrackEnabled()
-    ? { url: `${checkout}&fast=1&src=submitted`, price: formatPrice(FAST_TRACK_PRICE_CENTS) }
-    : null;
-  const plan = featuringEnabled() ? featurePlan(v.featurePlan) : null;
+  const requested = featuringEnabled() ? featurePlan(v.featurePlan) : null;
+  const plan = requested && FEATURE_PLANS.includes(requested) ? requested : null;
   const extras = new URLSearchParams({
-    ...(v.fastTrack && fastTrack && { fast: "1" }),
+    ...(v.fastTrack && fastTrackEnabled() && { fast: "1" }),
     ...(plan && { feature: plan.id }),
   }).toString();
   const checkoutUrl = extras ? `${checkout}&${extras}&src=form` : null;
@@ -146,7 +154,7 @@ export async function POST(req: Request) {
     websiteUrl: v.url,
     categoryName: category.name,
     freeDays: FREE_REVIEW_DAYS,
-    fastTrack: fastTrack && { ...fastTrack, url: `${checkout}&fast=1&src=email` },
+    offer: submissionOffer(submission.id, "email"),
   });
   const adminMail = adminNotificationEmail({
     toolName: v.name,
@@ -189,7 +197,7 @@ export async function POST(req: Request) {
   ]);
 
   return NextResponse.json(
-    { id: submission.id, freeDays: FREE_REVIEW_DAYS, fastTrack, checkoutUrl },
+    { id: submission.id, freeDays: FREE_REVIEW_DAYS, offer: submissionOffer(submission.id, "submitted"), checkoutUrl },
     { status: 201 }
   );
 }

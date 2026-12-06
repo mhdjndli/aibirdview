@@ -29,13 +29,14 @@ async function main() {
   for (const id of IDS) {
     const sub = await prisma.submission.findUnique({
       where: { id },
-      include: { tool: { select: { slug: true, name: true } } },
+      include: { tool: { select: { id: true, slug: true, name: true } } },
     });
     if (!sub || sub.status !== "APPROVED" || !sub.tool) {
       console.log(`skip ${id}: not an approved submission with a tool`);
       continue;
     }
     const res = await notifySubmitterApproved({
+      toolId: sub.tool.id,
       toolName: sub.tool.name,
       contactName: sub.contactName,
       email: sub.email,

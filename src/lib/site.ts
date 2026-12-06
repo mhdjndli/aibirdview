@@ -9,3 +9,18 @@ export const SITE = {
 export function absoluteUrl(path: string) {
   return SITE.url.replace(/\/$/, "") + (path.startsWith("/") ? path : `/${path}`);
 }
+
+/**
+ * A tool's website with utm_source added, so makers see AI BirdView in their
+ * own analytics. Links that already carry a utm_source keep theirs.
+ */
+export function outboundUrl(url: string) {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol) || u.searchParams.has("utm_source")) return url;
+    u.searchParams.set("utm_source", "aibirdview");
+    return u.toString();
+  } catch {
+    return url;
+  }
+}

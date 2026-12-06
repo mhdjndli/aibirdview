@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { fastTrackReminderEmail } from "@/lib/emails/submission-emails";
-import { FAST_TRACK_HOURS } from "@/lib/approve-submission";
-import { FAST_TRACK_PRICE_CENTS, fastTrackEnabled, formatPrice } from "@/lib/stripe";
-import { SITE } from "@/lib/site";
+import { submissionOffer } from "@/lib/offers";
+import { fastTrackEnabled } from "@/lib/stripe";
 
 // A week after a free submission, offer the paid same-day review once.
 export const REMINDER_AFTER_DAYS = 7;
@@ -80,9 +79,7 @@ export async function sendFastTrackReminders(): Promise<ReminderResult> {
       toolName: sub.name,
       contactName: sub.contactName,
       dueBy: sub.publishBy!.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }),
-      price: formatPrice(FAST_TRACK_PRICE_CENTS),
-      fastTrackHours: FAST_TRACK_HOURS,
-      url: `${SITE.url}/api/checkout/submission?submission=${encodeURIComponent(sub.id)}&fast=1&src=reminder`,
+      offer: submissionOffer(sub.id, "reminder")!,
     });
     const sent = await sendEmail({
       to: sub.email,

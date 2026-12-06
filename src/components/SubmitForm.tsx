@@ -14,29 +14,32 @@ const PRICING: { value: "FREE" | "FREEMIUM" | "FREE_TRIAL" | "PAID"; label: stri
 
 type SubmitResult = {
   freeDays: number;
-  fastTrack: { url: string; price: string } | null;
-  /** Stripe Checkout for the extras picked on the form, if any. */
+  /** Checkout links to skip the free queue, when payments are on. */
+  offer: { launchUrl: string; launchPrice: string; fastUrl: string; fastPrice: string } | null;
+  /** Stripe Checkout for the package picked on the form, if any. */
   checkoutUrl: string | null;
 };
 
-export type FeaturePlanOption = { id: string; label: string; days: number; cents: number };
+type Package = "free" | "fast" | "launch";
+
+/** What the paid packages cost and include; null when payments are off. */
+export type PaidPackages = {
+  fastCents: number;
+  fastHours: number;
+  launch: { id: string; cents: number; days: number };
+};
 
 export function SubmitForm({
   categories,
   freeDays,
-  fastTrackCents,
-  featurePlans,
+  packages,
 }: {
   categories: CategoryOption[];
   freeDays: number;
-  /** Price of the paid same-day review, or null when it isn't offered. */
-  fastTrackCents: number | null;
-  /** Featured placements on offer; empty when payments are off. */
-  featurePlans: FeaturePlanOption[];
+  packages: PaidPackages | null;
 }) {
   const [submitted, setSubmitted] = useState<SubmitResult | null>(null);
-  const [fast, setFast] = useState(false);
-  const [feature, setFeature] = useState<string | null>(null);
+  const [pkg, setPkg] = useState<Package>("free");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,19 +66,26 @@ export function SubmitForm({
           queue. Free reviews usually take up to {submitted.freeDays} days, and we list
           the tools that pass our editorial review.
         </p>
-        {submitted.fastTrack && (
+        {submitted.offer && (
           <div className="mx-auto mt-6 max-w-md rounded-2xl border border-ink-200 bg-ink-0 p-5 text-left">
-            <p className="text-[15px] font-semibold text-ink-900">Launching soon? Get listed today.</p>
+            <p className="text-[15px] font-semibold text-ink-900">Launching soon? Go live today.</p>
             <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
-              We review it the same day and publish it within hours. Full refund if we
-              can&apos;t list it.
+              Launch it: reviewed today and published within hours, then a week in Spotlight on our
+              homepage, the top of its category and next to similar tools. Full refund if we can&apos;t
+              list it.
             </p>
             <a
-              href={submitted.fastTrack.url}
+              href={submitted.offer.launchUrl}
               className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-5 py-2.5 text-[14px] font-medium text-ink-0 hover:bg-ink-800"
             >
-              Get listed today for {submitted.fastTrack.price} →
+              Launch it for {submitted.offer.launchPrice} →
             </a>
+            <p className="mt-3 text-[12.5px] text-ink-500">
+              Only need it listed sooner?{" "}
+              <a href={submitted.offer.fastUrl} className="font-medium text-kiwi-700 hover:underline">
+                Same-day review for {submitted.offer.fastPrice}
+              </a>
+            </p>
           </div>
         )}
         <button
@@ -94,9 +104,7 @@ export function SubmitForm({
     );
   }
 
-  const total =
-    (fast && fastTrackCents !== null ? fastTrackCents : 0) +
-    (featurePlans.find((p) => p.id === feature)?.cents ?? 0);
+  const total = !packages ? 0 : pkg === "launch" ? packages.launch.cents : pkg === "fast" ? packages.fastCents : 0;
 
   return (
     <form
@@ -144,8 +152,9 @@ export function SubmitForm({
               screenshot1MediaId: shot1Id,
               screenshot2MediaId: shot2Id,
               screenshot3MediaId: shot3Id,
-              fastTrack: fast,
-              featurePlan: feature,
+              fastTrack: pkg === "fast",
+              featurePlan: pkg === "launch" && packages ? packages.launch.id : null,
+              newsletter: fd.get("newsletter") === "on",
             }),
           });
           if (!res.ok) {
@@ -351,6 +360,10 @@ export function SubmitForm({
             and confirm I have the right to submit this tool.
           </span>
         </label>
+        <label className="flex items-start gap-3 text-[13.5px] text-ink-700">
+          <input type="checkbox" name="newsletter" className="mt-1 h-4 w-4 accent-kiwi-600" />
+          <span>Send me the weekly email: new AI tools, price changes and shutdowns. Unsubscribe any time.</span>
+        </label>
       </FieldSet>
 
       {error && (
@@ -359,17 +372,7 @@ export function SubmitForm({
         </p>
       )}
 
-      {(fastTrackCents !== null || featurePlans.length > 0) && (
-        <BoostOptions
-          freeDays={freeDays}
-          fastTrackCents={fastTrackCents}
-          featurePlans={featurePlans}
-          fast={fast}
-          onFastChange={setFast}
-          feature={feature}
-          onFeatureChange={setFeature}
-        />
-      )}
+      {packages && <PackageOptions freeDays={freeDays} packages={packages} value={pkg} onChange={setPkg} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 pt-6">
         <p className="text-[12px] text-ink-500">
@@ -393,103 +396,81 @@ function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
-// Optional paid extras: a same-day review and a featured placement. Pick
-// either, both or neither; whatever is picked is paid in one checkout.
-function BoostOptions({
+// How the submission goes live: the free queue, the same-day review alone,
+// or a Launch (same-day review plus a week of Spotlight). Paid ones are
+// charged in one Stripe Checkout right after submitting.
+function PackageOptions({
   freeDays,
-  fastTrackCents,
-  featurePlans,
-  fast,
-  onFastChange,
-  feature,
-  onFeatureChange,
+  packages,
+  value,
+  onChange,
 }: {
   freeDays: number;
-  fastTrackCents: number | null;
-  featurePlans: FeaturePlanOption[];
-  fast: boolean;
-  onFastChange: (fast: boolean) => void;
-  feature: string | null;
-  onFeatureChange: (plan: string | null) => void;
+  packages: PaidPackages;
+  value: Package;
+  onChange: (pkg: Package) => void;
 }) {
-  const weekly = featurePlans[0] ? featurePlans[0].cents / (featurePlans[0].days / 7) : 0;
+  const options: { id: Package; title: string; price: string; badge?: string; body: string }[] = [
+    {
+      id: "launch",
+      title: "Launch",
+      price: formatPrice(packages.launch.cents),
+      badge: "Best start",
+      body: `Reviewed today and live within ${packages.fastHours} hours, then ${packages.launch.days} days in Spotlight: our homepage, the top of your category and next to similar tools, marked Sponsored. Plus the views and clicks it brings in your account.`,
+    },
+    {
+      id: "fast",
+      title: "Same-day review",
+      price: formatPrice(packages.fastCents),
+      body: `Reviewed today and live within ${packages.fastHours} hours. Just the listing, nothing more.`,
+    },
+    {
+      id: "free",
+      title: "Free",
+      price: "$0",
+      body: `Reviewed within ${freeDays} days. Same listing page, no promotion.`,
+    },
+  ];
   return (
-    <FieldSet
-      title="Boost your launch"
-      subtitle="Optional. Pick any, both or none. You pay once, after submitting."
-    >
-      {fastTrackCents !== null && (
-        <label
-          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors ${
-            fast ? "border-ink-900 bg-ink-0 ring-1 ring-ink-900" : "border-ink-200 bg-ink-0 hover:border-ink-300"
-          }`}
-        >
-          <input
-            type="checkbox"
-            checked={fast}
-            onChange={(e) => onFastChange(e.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 accent-kiwi-600"
-          />
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-semibold text-ink-900">
-              <span>Same-day review</span>
-              <span>{formatPrice(fastTrackCents)}</span>
-            </span>
-            <span className="mt-1 block text-[13px] leading-relaxed text-ink-600">
-              {`Reviewed today and live within hours, instead of waiting up to ${freeDays} days. Full refund if we can't list it.`}
-            </span>
-          </span>
-        </label>
-      )}
-
-      {featurePlans.length > 0 && (
-        <div className="rounded-2xl border border-ink-200 bg-ink-0 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-[15px] font-semibold text-ink-900">Get featured this week</p>
-            {feature && (
-              <button
-                type="button"
-                onClick={() => onFeatureChange(null)}
-                className="text-[12.5px] text-ink-500 hover:text-ink-800"
+    <FieldSet title="How do you want to go live?" subtitle="Paid options are refunded in full if we can't list your tool.">
+      <div role="radiogroup" aria-label="How to go live" className="grid grid-cols-1 gap-3">
+        {options.map((o) => {
+          const selected = value === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(o.id)}
+              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                selected ? "border-ink-900 bg-ink-0 ring-1 ring-ink-900" : "border-ink-200 bg-ink-0 hover:border-ink-300"
+              }`}
+            >
+              <span
+                className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                  selected ? "border-ink-900" : "border-ink-300"
+                }`}
+                aria-hidden
               >
-                No thanks
-              </button>
-            )}
-          </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
-            Your tool appears in &ldquo;Featured this week&rdquo; on the homepage, marked Sponsored.
-            It starts the day your listing goes live
-            {fastTrackCents !== null && !fast ? <> (add the same-day review to start today)</> : null}.
-          </p>
-          <div role="radiogroup" aria-label="Featured placement" className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {featurePlans.map((p) => {
-              const selected = feature === p.id;
-              const perWeek = p.cents / (p.days / 7);
-              const saving = weekly > 0 ? Math.round((1 - perWeek / weekly) * 100) : 0;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => onFeatureChange(selected ? null : p.id)}
-                  className={`relative rounded-xl border px-3 py-3 text-left transition-colors ${
-                    selected ? "border-ink-900 bg-ink-0 ring-1 ring-ink-900" : "border-ink-200 bg-ink-0 hover:border-ink-300"
-                  }`}
-                >
-                  <span className="block text-[13px] font-medium text-ink-700">{p.label}</span>
-                  <span className="mt-0.5 block text-[20px] font-semibold tracking-[-0.02em] text-ink-900">
-                    {formatPrice(p.cents)}
+                {selected && <span className="h-2 w-2 rounded-full bg-ink-900" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-semibold text-ink-900">
+                  <span className="inline-flex items-center gap-2">
+                    {o.title}
+                    {o.badge && (
+                      <span className="rounded-full bg-kiwi-100 px-2 py-0.5 text-[11px] font-medium text-kiwi-800">{o.badge}</span>
+                    )}
                   </span>
-                  <span className="mt-0.5 block text-[11.5px] text-ink-500">
-                    {saving > 0 ? `Save ${saving}%` : `${p.days} days`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                  <span>{o.price}</span>
+                </span>
+                <span className="mt-1 block text-[13px] leading-relaxed text-ink-600">{o.body}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </FieldSet>
   );
 }

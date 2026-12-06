@@ -19,7 +19,10 @@ export type SerializedTool = {
   founded: string | null;
   /** An editors' pick or a paid featured slot that's running. */
   featured: boolean;
+  /** A paid placement is running: shown with a Sponsored label and rel="sponsored" links. */
+  sponsored: boolean;
   trending: boolean;
+  /** The maker confirmed they own the listing (see src/lib/verified.ts). */
   verified: boolean;
   swatch: [string, string];
   features: string[];
@@ -62,6 +65,7 @@ export type ToolCardData = Pick<
   | "ratingCount"
   | "founded"
   | "featured"
+  | "sponsored"
   | "trending"
   | "verified"
   | "swatch"
@@ -76,20 +80,25 @@ type ToolWithRelations = Prisma.ToolGetPayload<{
     pros: true;
     cons: true;
     tags: true;
-    alternatives: { include: { toTool: { include: { category: true } } } };
+    alternatives: { include: { toTool: { include: { category: true; reviews: { select: { stars: true } } } } } };
     reviews: true;
   };
 }>;
 
-function isFeatured(tool: { featured: boolean; featuredUntil: Date | null }) {
-  return tool.featured || (tool.featuredUntil !== null && tool.featuredUntil > new Date());
+function isSponsored(tool: { featuredUntil: Date | null }) {
+  return tool.featuredUntil !== null && tool.featuredUntil > new Date();
 }
 
-// Genuine ratings: real visitor reviews take precedence; the admin-set
-// rating/ratingCount only show while a tool has no reviews yet.
-function displayRating(tool: { rating: number; ratingCount: number; reviews: { stars: number }[] }) {
+function isFeatured(tool: { featured: boolean; featuredUntil: Date | null }) {
+  return tool.featured || isSponsored(tool);
+}
+
+// Ratings shown anywhere on the site come only from reader reviews (one per
+// verified email). The imported Tool.rating / Tool.ratingCount are kept for
+// ordering lists, never displayed as reviews.
+function displayRating(tool: { reviews: { stars: number }[] }) {
   const reviewCount = tool.reviews.length;
-  if (reviewCount === 0) return { rating: tool.rating, ratingCount: tool.ratingCount };
+  if (reviewCount === 0) return { rating: 0, ratingCount: 0 };
   return {
     rating: tool.reviews.reduce((sum, r) => sum + r.stars, 0) / reviewCount,
     ratingCount: reviewCount,
@@ -108,6 +117,7 @@ export function serializeToolCard(tool: ToolCardRow): ToolCardData {
     ...displayRating(tool),
     founded: tool.founded,
     featured: isFeatured(tool),
+    sponsored: isSponsored(tool),
     trending: tool.trending,
     verified: tool.verified,
     swatch: [tool.swatchFrom, tool.swatchTo],
@@ -136,6 +146,7 @@ export function serializeTool(tool: ToolWithRelations): SerializedTool {
     ...displayRating(tool),
     founded: tool.founded,
     featured: isFeatured(tool),
+    sponsored: isSponsored(tool),
     trending: tool.trending,
     verified: tool.verified,
     swatch: [tool.swatchFrom, tool.swatchTo],
@@ -157,10 +168,10 @@ export function serializeTool(tool: ToolWithRelations): SerializedTool {
       },
       pricing: PRICING_LABELS[a.toTool.pricing] as PricingLabel,
       priceFrom: a.toTool.priceFrom,
-      rating: a.toTool.rating,
-      ratingCount: a.toTool.ratingCount,
+      ...displayRating(a.toTool),
       founded: a.toTool.founded,
       featured: isFeatured(a.toTool),
+      sponsored: isSponsored(a.toTool),
       trending: a.toTool.trending,
       verified: a.toTool.verified,
       swatch: [a.toTool.swatchFrom, a.toTool.swatchTo],

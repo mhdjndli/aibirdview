@@ -28,6 +28,7 @@ export async function approveSubmission(submissionId: string, formData: FormData
 
   // Fire-and-forget; approval must succeed even if email delivery flakes.
   void notifySubmitterApproved({
+    toolId: tool.id,
     toolName: tool.name,
     contactName: submission.contactName,
     email: submission.email,

@@ -4,6 +4,8 @@ import { sendEmail } from "@/lib/email";
 import { submitterApprovedEmail } from "@/lib/emails/submission-emails";
 import { SITE } from "@/lib/site";
 import { startSubmissionPlacements } from "@/lib/featured";
+import { checkClaim } from "@/lib/claim-domain";
+import { badgeFor, toolOffer } from "@/lib/offers";
 
 // Free submissions are reviewed within this many days of arriving; the ones
 // that pass are published by then. Fixed in code (not read from the
@@ -79,7 +81,9 @@ export async function approveSubmissionById(
         founded: sub.founded ?? null,
         featured: false,
         trending: false,
-        verified: true,
+        // Verified only when the submitter's (code-confirmed) address is on
+        // the tool's own domain; see src/lib/verified.ts.
+        verified: checkClaim(sub.email, sub.url).ok,
         published: true,
         swatchFrom,
         swatchTo,
@@ -124,6 +128,7 @@ export async function approveSubmissionById(
 }
 
 export async function notifySubmitterApproved(args: {
+  toolId: string;
   toolName: string;
   contactName: string;
   email: string;
@@ -133,6 +138,8 @@ export async function notifySubmitterApproved(args: {
     toolName: args.toolName,
     contactName: args.contactName,
     toolUrl: `${SITE.url}/tools/${args.toolSlug}`,
+    badge: badgeFor({ slug: args.toolSlug, name: args.toolName }),
+    promote: toolOffer(args.toolId, "golive"),
   });
   return sendEmail({
     to: args.email,
@@ -179,6 +186,7 @@ export async function autoApprovePendingSubmissions(): Promise<SweepResult> {
         categorySlug: category.slug,
       });
       await notifySubmitterApproved({
+        toolId: tool.id,
         toolName: tool.name,
         contactName: submission.contactName,
         email: submission.email,

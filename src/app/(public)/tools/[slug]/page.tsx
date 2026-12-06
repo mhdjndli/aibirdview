@@ -5,12 +5,11 @@ import { ReviewForm } from "@/components/ReviewForm";
 import { OwnerToolBar } from "@/components/OwnerToolBar";
 import { JsonLd } from "@/components/JsonLd";
 import { MoreContext } from "@/components/MoreContext";
-import { getCategoryPeers, getPostsForTool, getToolBySlug } from "@/lib/queries";
+import { getCategoryPeers, getPostsForTool, getSponsoredInCategory, getToolBySlug } from "@/lib/queries";
 import { serializeTool, serializeToolCard, type ToolCardData } from "@/lib/serializers";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, outboundUrl } from "@/lib/site";
 import { CATEGORY_SEO, pricingSentence, toolDescription, toolTitle } from "@/lib/seo";
 import { faqItems, parseMoreContext } from "@/lib/moreContext";
-import { prisma } from "@/lib/prisma";
 
 export const dynamicParams = true;
 export const revalidate = 60;
@@ -72,17 +71,24 @@ export default async function ToolPage({
   const picked = tool.alternatives;
   // Fill thin alternative lists from the same category, so every tool page
   // links on to similar tools (and its "alternatives" promise holds).
-  const [peers, posts, owners] = await Promise.all([
+  const [peers, posts, sponsoredPeers] = await Promise.all([
     picked.length < 3
       ? getCategoryPeers(toolRaw.categoryId, [tool.slug, ...picked.map((t) => t.slug)], 6 - picked.length)
       : Promise.resolve([]),
-    getPostsForTool(tool.slug, CATEGORY_SEO[category.slug]?.guides ?? []),
-    prisma.toolOwner.count({ where: { toolId: toolRaw.id, status: "ACTIVE" } }),
+    getPostsForTool({ id: toolRaw.id, slug: tool.slug }, CATEGORY_SEO[category.slug]?.guides ?? []),
+    getSponsoredInCategory(toolRaw.categoryId, tool.slug),
   ]);
   const related: ToolCardData[] = [...picked, ...peers.map(serializeToolCard)];
   const contextBlocks = tool.moreContext ? parseMoreContext(tool.moreContext) : [];
   const faq = faqItems(contextBlocks);
-  const claimed = owners > 0;
+  // A paid Spotlight in the same category, shown beside this tool. With
+  // several running, each tool page shows one of them, changing daily.
+  const sponsoredPick = sponsoredPeers.length
+    ? serializeToolCard(sponsoredPeers[(hashOf(tool.slug) + dayNumber()) % sponsoredPeers.length])
+    : null;
+  // Paid listings link out with rel="sponsored"; utm_source lets makers see us in their analytics.
+  const visitRel = tool.sponsored ? "sponsored noopener" : "noopener";
+  const visitHref = outboundUrl(tool.url);
 
   const offers =
     tool.pricing === "Free"
@@ -205,8 +211,16 @@ export default async function ToolPage({
                   {tool.name}
                 </h1>
                 {tool.verified && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-kiwi-200 bg-kiwi-50 px-2.5 py-1 text-[11px] font-medium text-kiwi-700">
+                  <span
+                    title={`The ${tool.name} team verified they run this tool`}
+                    className="inline-flex items-center gap-1 rounded-full border border-kiwi-200 bg-kiwi-50 px-2.5 py-1 text-[11px] font-medium text-kiwi-700"
+                  >
                     Verified
+                  </span>
+                )}
+                {tool.sponsored && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-kiwi-100 px-2.5 py-1 text-[11px] font-medium text-kiwi-800">
+                    Sponsored
                   </span>
                 )}
                 {tool.trending && (
@@ -221,9 +235,10 @@ export default async function ToolPage({
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
-                  href={tool.url}
+                  href={visitHref}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={visitRel}
+                  data-out={tool.slug}
                   className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-5 py-2.5 text-[14px] font-medium text-ink-0 transition-transform duration-300 ease-[var(--ease-spring)] hover:scale-[1.02]"
                 >
                   Visit {tool.name} →
@@ -378,7 +393,7 @@ export default async function ToolPage({
           </h3>
           <p className="mt-4 text-[16px] leading-relaxed text-ink-700">
             {pricingSentence(tool.name, tool.pricing, tool.priceFrom)} Prices change, so check{" "}
-            <a href={tool.url} target="_blank" rel="noopener" className="font-medium text-kiwi-700 hover:underline">
+            <a href={visitHref} target="_blank" rel={visitRel} data-out={tool.slug} className="font-medium text-kiwi-700 hover:underline">
               the official {tool.name} site
             </a>{" "}
             before you buy.
@@ -448,12 +463,6 @@ export default async function ToolPage({
                   </li>
                 ))}
               </ul>
-            ) : tool.ratingCount > 0 ? (
-              <p className="mt-6 inline-flex items-center gap-1 text-[14px] text-ink-700">
-                <StarIcon /> {tool.rating.toFixed(1)} ·{" "}
-                {tool.ratingCount.toLocaleString()}{" "}
-                {tool.ratingCount === 1 ? "review" : "reviews"}
-              </p>
             ) : (
               <p className="mt-6 text-[14px] text-ink-500">
                 No reviews yet. Be the first to share your experience.
@@ -506,17 +515,18 @@ export default async function ToolPage({
           </div>
 
           <a
-            href={tool.url}
+            href={visitHref}
             target="_blank"
-            rel="noopener noreferrer"
+            rel={visitRel}
+            data-out={tool.slug}
             className="mt-4 flex items-center justify-center gap-1.5 rounded-full bg-kiwi-500 px-5 py-3 text-[14px] font-medium text-ink-900 hover:bg-kiwi-400"
           >
             Open {tool.name} →
           </a>
 
-          {claimed ? (
+          {tool.verified ? (
             <p className="mt-4 text-center text-[12.5px] text-ink-500">
-              <span className="text-kiwi-600">✓</span> Claimed by the {tool.name} team
+              <span className="text-kiwi-600">✓</span> Verified by the {tool.name} team
             </p>
           ) : (
             <p className="mt-4 text-center text-[12.5px] text-ink-500">
@@ -525,6 +535,17 @@ export default async function ToolPage({
                 Claim this listing
               </Link>
             </p>
+          )}
+
+          {sponsoredPick && (
+            <div className="mt-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Sponsored alternative
+              </p>
+              <div className="mt-3">
+                <ToolCard tool={sponsoredPick} sponsored />
+              </div>
+            </div>
           )}
         </aside>
       </section>
@@ -539,7 +560,7 @@ export default async function ToolPage({
           </p>
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((t) => (
-              <ToolCard key={t.slug} tool={t} />
+              <ToolCard key={t.slug} tool={t} sponsored={t.sponsored} />
             ))}
           </div>
         </section>
@@ -548,13 +569,28 @@ export default async function ToolPage({
   );
 }
 
-function PostList({ posts }: { posts: { slug: string; title: string; excerpt: string }[] }) {
+function hashOf(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function dayNumber() {
+  return Math.floor(Date.now() / 86_400_000);
+}
+
+function PostList({ posts }: { posts: { slug: string; title: string; excerpt: string; sponsored: boolean }[] }) {
   return (
     <ul className="mt-4 space-y-3">
       {posts.map((p) => (
         <li key={p.slug}>
           <Link href={`/blog/${p.slug}`} className="group block rounded-2xl border border-ink-200 bg-ink-0 p-5 hover:border-kiwi-300">
-            <span className="text-[16px] font-semibold text-ink-900 group-hover:text-kiwi-700">{p.title}</span>
+            {p.sponsored && (
+              <span className="mb-1.5 inline-block rounded-full border border-ink-200 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-ink-500">
+                Sponsored review
+              </span>
+            )}
+            <span className="block text-[16px] font-semibold text-ink-900 group-hover:text-kiwi-700">{p.title}</span>
             <span className="mt-1 block text-[14px] leading-relaxed text-ink-500 line-clamp-2">{p.excerpt}</span>
           </Link>
         </li>

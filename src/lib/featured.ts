@@ -1,21 +1,41 @@
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
-// Paid placements in the homepage "Featured this week" section. Payments go
-// through Stripe, so featuring is offered only when Stripe is configured.
-export const FEATURE_PLANS = [
-  { id: "1w", label: "1 week", days: 7, cents: 1900 },
-  { id: "2w", label: "2 weeks", days: 14, cents: 2900 },
-  { id: "3w", label: "3 weeks", days: 21, cents: 3900 },
-  { id: "1m", label: "Full month", days: 30, cents: 4900 },
-] as const;
+// Paid placements ("Spotlight"): the homepage "Featured this week" grid, the
+// top of the tool's category page, and a "Sponsored alternative" card on the
+// other tool pages in its category, all labeled Sponsored. Payments go through
+// Stripe, so they're offered only when Stripe is configured.
+export type FeaturePlan = {
+  id: string;
+  label: string;
+  days: number;
+  cents: number;
+  /** Bought with a submission, it also buys the same-day review. */
+  sameDay: boolean;
+};
 
-export type FeaturePlan = (typeof FEATURE_PLANS)[number];
-export type FeaturePlanId = FeaturePlan["id"];
+/** For new submissions: listed within FAST_TRACK_HOURS, then a week of Spotlight. */
+export const LAUNCH: FeaturePlan = { id: "launch", label: "Launch", days: 7, cents: 2900, sameDay: true };
+/** For listed tools: a month of Spotlight. */
+export const SPOTLIGHT: FeaturePlan = { id: "spotlight", label: "Spotlight", days: 30, cents: 4900, sameDay: false };
+
+export const FEATURE_PLANS: FeaturePlan[] = [LAUNCH, SPOTLIGHT];
+
+// Weekly plans sold until December 2026. Not offered any more; kept so a
+// checkout opened before the change, and past payments, still resolve.
+const LEGACY_PLANS: FeaturePlan[] = [
+  { id: "1w", label: "1 week", days: 7, cents: 1900, sameDay: false },
+  { id: "2w", label: "2 weeks", days: 14, cents: 2900, sameDay: false },
+  { id: "3w", label: "3 weeks", days: 21, cents: 3900, sameDay: false },
+  { id: "1m", label: "Full month", days: 30, cents: 4900, sameDay: false },
+];
 
 export function featurePlan(id: string | null | undefined): FeaturePlan | null {
-  return FEATURE_PLANS.find((p) => p.id === id) ?? null;
+  return [...FEATURE_PLANS, ...LEGACY_PLANS].find((p) => p.id === id) ?? null;
 }
+
+/** A review written by the editors, published on the blog and labeled sponsored. */
+export const SPONSORED_REVIEW = { id: "review", label: "Sponsored review", cents: 14900, businessDays: 10 } as const;
 
 export function featuringEnabled() {
   return Boolean(stripe);

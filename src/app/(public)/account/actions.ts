@@ -8,9 +8,7 @@ import { currentMember, endMemberSession } from "@/lib/owner-session";
 import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { adminClaimEmail, adminEditEmail } from "@/lib/emails/submission-emails";
 import { applyToolChanges, type EditData } from "@/lib/tool-edits";
-import { stripe } from "@/lib/stripe";
-import { featurePlan } from "@/lib/featured";
-import { recordCheckoutClick } from "@/lib/checkout-clicks";
+import { openToolCheckout, toolProduct } from "@/lib/checkout";
 import { SITE } from "@/lib/site";
 
 export async function signOut() {
@@ -142,47 +140,14 @@ export async function requestManualClaim(slug: string, formData: FormData) {
   redirect(`/claim/${slug}?requested=1`);
 }
 
-// Sends an owner to Stripe Checkout to feature their listed tool. The webhook
-// starts the slot once the payment completes.
-export async function featureTool(slug: string, formData: FormData) {
+// Sends an owner to Stripe Checkout for a month of Spotlight or a sponsored
+// review of their listed tool. The webhook does the rest once they've paid.
+export async function promoteTool(slug: string, formData: FormData) {
   const { email, tool } = await requireOwner(slug);
-  const plan = featurePlan(String(formData.get("plan") ?? ""));
+  const product = toolProduct(String(formData.get("product") ?? ""));
   const back = `${SITE.url}/account/tools/${slug}`;
-  if (!stripe || !plan) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Choose how long to feature your tool.")}`);
-  if (!tool.published) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Only live listings can be featured.")}`);
-
-  const metadata = { toolId: tool.id, featurePlan: plan.id, email };
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: plan.cents,
-          product_data: {
-            name: `Featured for ${plan.label.toLowerCase()}: ${tool.name}`,
-            description: `Shown in "Featured this week" on the ${SITE.name} homepage for ${plan.days} days.`,
-          },
-        },
-      },
-    ],
-    customer_email: email,
-    client_reference_id: tool.id,
-    metadata,
-    payment_intent_data: { metadata },
-    success_url: `${back}?featured=${plan.id}`,
-    cancel_url: back,
-  });
-  await recordCheckoutClick({
-    email,
-    toolName: tool.name,
-    toolId: tool.id,
-    fastTrack: false,
-    featurePlan: plan.id,
-    amountCents: plan.cents,
-    source: "account",
-    stripeSessionId: session.id,
-  });
-  redirect(session.url ?? back);
+  if (!product) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Choose what to buy.")}`);
+  if (!tool.published) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Only live listings can be promoted.")}`);
+  const url = await openToolCheckout({ tool, product, email, source: "account", back });
+  redirect(url ?? back);
 }

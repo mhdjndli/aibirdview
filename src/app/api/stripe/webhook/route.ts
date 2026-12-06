@@ -6,8 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { FAST_TRACK_HOURS, fastTrackPublishBy } from "@/lib/approve-submission";
-import { featurePlan, startPlacement, type FeaturePlan } from "@/lib/featured";
-import { adminPaymentEmail, paymentReceivedEmail } from "@/lib/emails/submission-emails";
+import { featurePlan, startPlacement, SPONSORED_REVIEW, type FeaturePlan } from "@/lib/featured";
+import { adminPaymentEmail, paymentReceivedEmail, reviewOrderEmail } from "@/lib/emails/submission-emails";
 import { markCheckoutClickPaid } from "@/lib/checkout-clicks";
 import { SITE } from "@/lib/site";
 
@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     const session = event.data.object;
     if (session.payment_status === "paid") {
       if (session.metadata?.submissionId) await handleSubmissionPaid(session, session.metadata.submissionId);
+      else if (session.metadata?.toolId && session.metadata.product === "review") await handleReviewPaid(session, session.metadata.toolId);
       else if (session.metadata?.toolId) await handleToolFeaturePaid(session, session.metadata.toolId);
       await markCheckoutClickPaid(session.id);
     }
@@ -106,7 +107,8 @@ async function handleSubmissionPaid(session: Stripe.Checkout.Session, submission
       data: {
         fastTrack: true,
         paidAt: now,
-        amountPaidCents: Number(meta.fastTrackCents) || session.amount_total || null,
+        // Inside a Launch the review is part of the package (fastTrackCents "0").
+        amountPaidCents: meta.fastTrackCents !== undefined ? Number(meta.fastTrackCents) : session.amount_total ?? null,
         stripeSessionId: session.id,
         stripePaymentIntentId: pi,
         publishBy,
@@ -114,13 +116,13 @@ async function handleSubmissionPaid(session: Stripe.Checkout.Session, submission
     });
   }
 
-  let feature: { label: string; endsAt: Date | null } | null = null;
+  let feature: { label: string; days: number; endsAt: Date | null } | null = null;
   if (plan) {
     const placement = await recordPlacement(session, plan, { email: sub.email, submissionId: sub.id });
     if (placement) {
       // Already live (paid after approval): the slot starts now.
       const endsAt = sub.toolId ? await startPlacement(placement.id, sub.toolId, plan.days) : null;
-      feature = { label: plan.label, endsAt };
+      feature = { label: plan.label, days: plan.days, endsAt };
       if (endsAt) revalidateFeatured();
     }
   }
@@ -150,7 +152,7 @@ async function handleToolFeaturePaid(session: Stripe.Checkout.Session, toolId: s
   const endsAt = await startPlacement(placement.id, tool.id, plan.days);
   revalidateFeatured(tool.slug);
 
-  const feature = { label: plan.label, endsAt };
+  const feature = { label: plan.label, days: plan.days, endsAt };
   const ownerMail = paymentReceivedEmail({
     toolName: tool.name,
     fastTrackHours: null,
@@ -160,6 +162,35 @@ async function handleToolFeaturePaid(session: Stripe.Checkout.Session, toolId: s
   const adminMail = adminPaymentEmail({ toolName: tool.name, toolSlug: tool.slug, fastTrack: false, feature });
   await Promise.allSettled([
     email && sendEmail({ to: email, ...ownerMail, tags: [{ name: "type", value: "feature_paid" }] }),
+    sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...adminMail, ...(email && { replyTo: email }), tags: [{ name: "type", value: "admin_paid" }] }),
+  ]);
+}
+
+// A maker paid for a sponsored review of their listed tool. An editor writes
+// it; the order shows on /admin/checkouts until it's marked published.
+async function handleReviewPaid(session: Stripe.Checkout.Session, toolId: string) {
+  const email = (session.metadata?.email || session.customer_details?.email || "").trim().toLowerCase();
+  const tool = await prisma.tool.findUnique({ where: { id: toolId }, select: { id: true, slug: true, name: true } });
+  if (!tool) return;
+  try {
+    await prisma.reviewOrder.create({
+      data: {
+        toolId: tool.id,
+        email,
+        amountCents: session.amount_total ?? SPONSORED_REVIEW.cents,
+        stripeSessionId: session.id,
+        stripePaymentIntentId: paymentIntentId(session),
+      },
+    });
+  } catch (err) {
+    // Stripe retries webhooks; the first delivery already recorded it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return;
+    throw err;
+  }
+  const buyerMail = reviewOrderEmail({ toolName: tool.name, businessDays: SPONSORED_REVIEW.businessDays });
+  const adminMail = adminPaymentEmail({ toolName: tool.name, toolSlug: tool.slug, fastTrack: false, feature: null, review: true });
+  await Promise.allSettled([
+    email && sendEmail({ to: email, ...buyerMail, tags: [{ name: "type", value: "review_paid" }] }),
     sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...adminMail, ...(email && { replyTo: email }), tags: [{ name: "type", value: "admin_paid" }] }),
   ]);
 }

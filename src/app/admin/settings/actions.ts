@@ -20,13 +20,6 @@ export async function saveSettings(formData: FormData) {
       "A premium, human-curated directory of the AI tools worth your time. Discover, compare, and launch with confidence.",
   };
 
-  const stats = {
-    listed: (formData.get("stat_listed") as string) || "1,200+",
-    categories: (formData.get("stat_categories") as string) || "72",
-    reviewTime: (formData.get("stat_reviewTime") as string) || "24hr",
-    readers: (formData.get("stat_readers") as string) || "140k",
-  };
-
   const social = {
     twitter: (formData.get("social_twitter") as string) || "",
     linkedin: (formData.get("social_linkedin") as string) || "",
@@ -39,7 +32,6 @@ export async function saveSettings(formData: FormData) {
 
   await Promise.all([
     prisma.setting.upsert({ where: { key: "hero" },   update: { value: hero },   create: { key: "hero",   value: hero } }),
-    prisma.setting.upsert({ where: { key: "stats" },  update: { value: stats },  create: { key: "stats",  value: stats } }),
     prisma.setting.upsert({ where: { key: "social" }, update: { value: social }, create: { key: "social", value: social } }),
     prisma.setting.upsert({ where: { key: "footer" }, update: { value: footer }, create: { key: "footer", value: footer } }),
   ]);

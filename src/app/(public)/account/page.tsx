@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { currentMember } from "@/lib/owner-session";
 import { fastTrackEnabled } from "@/lib/stripe";
 import { formatDay } from "@/lib/featured";
+import { daysAgo, statsSince, toolNumbers } from "@/lib/stats";
 import { signOut } from "./actions";
 
 export const metadata = {
@@ -32,6 +33,11 @@ export default async function AccountPage() {
       },
     },
   });
+  const [numbers, since] = await Promise.all([
+    toolNumbers(owned.filter((o) => o.status === "ACTIVE" && o.tool.published).map((o) => o.tool.slug)),
+    statsSince(),
+  ]);
+  const statsWindow = since && since > daysAgo(30) ? `since ${formatDay(since)}` : "last 30 days";
   const submissions = await prisma.submission.findMany({
     where: { email: { equals: email, mode: "insensitive" }, status: "PENDING" },
     select: { id: true, name: true, publishBy: true, paidAt: true },
@@ -76,9 +82,15 @@ export default async function AccountPage() {
                   {o.status === "PENDING"
                     ? "Ownership request waiting for review"
                     : o.tool.featuredUntil && o.tool.featuredUntil > new Date()
-                    ? `Featured until ${formatDay(o.tool.featuredUntil)}`
+                    ? `In Spotlight until ${formatDay(o.tool.featuredUntil)}`
                     : o.tool.tagline}
                 </p>
+                {numbers.has(o.tool.slug) && (
+                  <p className="mt-0.5 text-[12.5px] text-ink-500">
+                    <span className="font-medium text-ink-800">{numbers.get(o.tool.slug)!.views.toLocaleString()}</span> page views ·{" "}
+                    <span className="font-medium text-ink-800">{numbers.get(o.tool.slug)!.clicks.toLocaleString()}</span> clicks to your site ({statsWindow})
+                  </p>
+                )}
               </div>
               {o.status === "ACTIVE" && (
                 <div className="flex shrink-0 items-center gap-2">

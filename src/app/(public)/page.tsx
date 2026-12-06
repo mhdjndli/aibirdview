@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { ToolBoard } from "@/components/ToolBoard";
 import { HeroSearch } from "@/components/HeroSearch";
-import { LogoMarquee } from "@/components/LogoMarquee";
 import { FeaturedShowcase } from "@/components/FeaturedShowcase";
-import { getCategories, getFeaturedTools, getToolRows, getSetting } from "@/lib/queries";
+import { countPublishedPosts, getCategories, getFeaturedTools, getToolRows, getSetting } from "@/lib/queries";
 import { serializeCategory, serializeTool } from "@/lib/serializers";
-import { FEATURE_PLANS } from "@/lib/featured";
+import { LAUNCH, SPOTLIGHT } from "@/lib/featured";
 import { formatPrice } from "@/lib/stripe";
 
 export const metadata = {
@@ -22,15 +21,21 @@ const BOARD_SIZE = 8;
 export const revalidate = 60;
 
 type HeroSettings = { eyebrow?: string | null; headline?: string; subhead?: string };
-type StatsSettings = { listed?: string; categories?: string; reviewTime?: string; readers?: string };
+
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** The time 30 days ago, for "added in the last 30 days". */
+function monthAgo() {
+  return Date.now() - MONTH_MS;
+}
 
 export default async function Home() {
-  const [categoriesRaw, rows, featuredRaw, heroSetting, statsSetting] = await Promise.all([
+  const [categoriesRaw, rows, featuredRaw, heroSetting, guideCount] = await Promise.all([
     getCategories(),
     getToolRows(),
     getFeaturedTools(),
     getSetting<HeroSettings>("hero"),
-    getSetting<StatsSettings>("stats"),
+    countPublishedPosts(),
   ]);
 
   const categories = categoriesRaw.map(serializeCategory);
@@ -52,12 +57,14 @@ export default async function Home() {
     subhead: heroSetting?.subhead ??
       "A premium, human-curated directory of the AI tools worth your time. Discover, compare, and launch with confidence.",
   };
-  const stats = {
-    listed: statsSetting?.listed ?? "1,200+",
-    categories: statsSetting?.categories ?? String(categories.length),
-    reviewTime: statsSetting?.reviewTime ?? "24hr",
-    readers: statsSetting?.readers ?? "140k",
-  };
+  // Counted from the database on every render, so they can't drift from the truth.
+  const since = monthAgo();
+  const stats: [string, string][] = [
+    [totalTools.toLocaleString(), "Tools listed"],
+    [String(categories.length), "Categories"],
+    [guideCount.toLocaleString(), "Guides and comparisons"],
+    [rows.filter((t) => t.createdAt > since).length.toLocaleString(), "Tools added in the last 30 days"],
+  ];
 
   // Split the headline so the trailing words get the kiwi gradient
   const headlineWords = hero.headline.trim().split(/\s+/);
@@ -160,18 +167,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Logo marquee */}
-      <section className="bg-ink-50/60">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8 py-8">
-          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.18em] text-ink-500">
-            Trusted by teams discovering AI at
-          </p>
-          <div className="mt-5">
-            <LogoMarquee />
-          </div>
-        </div>
-      </section>
-
       {/* WHY US + STATS */}
       <section className="border-t border-ink-200 mx-auto max-w-7xl px-5 lg:px-8 py-20 md:py-24">
         <div className="max-w-2xl">
@@ -184,20 +179,14 @@ export default async function Home() {
           <p className="mt-4 text-[16px] leading-relaxed text-ink-500">
             AI BirdView lists AI tools for writing, image generation, video,
             voice, coding, productivity, marketing, research, design, business,
-            education, and everyday life, plus chatbots and AI agents. Every listing
-            is reviewed by a person before it goes live, with pricing, features,
-            pros and cons, and alternatives on one page, so you can compare
-            options and pick the right tool faster.
+            education, and everyday life, plus chatbots and AI agents. Each
+            listing puts pricing, features, pros and cons, and alternatives on
+            one page, so you can compare options and pick the right tool faster.
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-2 gap-y-6 md:grid-cols-4 md:gap-x-8">
-          {[
-            [stats.listed, "Tools listed"],
-            [stats.categories, "Categories"],
-            [stats.reviewTime, "Median review time"],
-            [stats.readers, "Monthly readers"],
-          ].map(([n, l]) => (
+          {stats.map(([n, l]) => (
             <div key={l}>
               <div className="text-[28px] font-semibold tracking-[-0.022em] text-ink-900 md:text-[34px]">
                 {n}
@@ -210,19 +199,19 @@ export default async function Home() {
         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
             {
-              k: "Curated",
-              h: "Every tool, human-reviewed.",
-              p: "We test each tool against real workflows before listing. No paid placements in editorial.",
+              k: "Screened",
+              h: "Spam stays out.",
+              p: "Submissions wait in a review queue, where duplicates, dead sites and tools that aren't really AI are turned away. Paid spots are always marked Sponsored.",
             },
             {
               k: "Comparable",
               h: "Decisions in minutes, not days.",
-              p: "Side-by-side comparison. Pricing, features, and our editorial verdict, all on one page.",
+              p: "Pricing, features, pros and cons, and alternatives on every tool page, plus buying guides and head-to-head comparisons.",
             },
             {
-              k: "Current",
-              h: "Refreshed every week.",
-              p: "Our reviewers re-evaluate every featured tool quarterly. The directory stays alive.",
+              k: "Honest",
+              h: "Ratings from real readers.",
+              p: "Star ratings come only from readers who confirm their email. A Verified badge means the maker proved they run the tool.",
             },
           ].map((card, i) => (
             <div
@@ -284,8 +273,9 @@ export default async function Home() {
               Get your AI tool in front of the right people.
             </h2>
             <p className="mx-auto mt-5 max-w-lg text-[16px] leading-relaxed text-ink-300">
-              Free to submit, or get listed the same day. Want more eyes? Feature
-              your tool on the homepage from {formatPrice(FEATURE_PLANS[0].cents)} a week.
+              Free to submit. Launch for {formatPrice(LAUNCH.cents)} to go live today with a
+              week in Spotlight, or keep your tool in front of buyers for{" "}
+              {formatPrice(SPOTLIGHT.cents)} a month.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -295,10 +285,10 @@ export default async function Home() {
                 Submit your tool →
               </Link>
               <Link
-                href="/about"
+                href="/submit#promote"
                 className="inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-900/40 px-6 py-3 text-[15px] font-medium text-ink-0 hover:bg-ink-700/40"
               >
-                Read our editorial policy
+                See what&apos;s included
               </Link>
             </div>
           </div>

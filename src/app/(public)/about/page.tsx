@@ -3,9 +3,32 @@ import Link from "next/link";
 export const metadata = {
   title: "About | AI BirdView",
   description:
-    "AI BirdView is a human-curated directory of AI tools, built by editors who test before they write.",
+    "AI BirdView is an independent directory of AI tools: pricing, features, pros and cons, and alternatives on one page, with sponsored spots always labeled.",
   alternates: { canonical: "/about" },
 };
+
+const RULES = [
+  {
+    n: "01",
+    t: "Submissions are screened.",
+    d: "Every submission waits in a review queue. Duplicates, dead sites, spam and tools that only use AI as a label are turned away.",
+  },
+  {
+    n: "02",
+    t: "Paid spots are labeled.",
+    d: "Makers can pay to be listed sooner or to appear in Spotlight spots. Those spots say Sponsored, their links carry rel=\"sponsored\", and payment never changes a listing's pros and cons or its reader ratings.",
+  },
+  {
+    n: "03",
+    t: "Ratings come from readers.",
+    d: "Star ratings are the average of reviews from readers who confirmed their email address, one review per person per tool. Nothing else is shown as a rating.",
+  },
+  {
+    n: "04",
+    t: "Verified means the maker.",
+    d: "A Verified badge means the people behind the tool proved it: they confirmed an email address on the tool's own domain, or we checked their claim by hand.",
+  },
+];
 
 export default function AboutPage() {
   return (
@@ -17,112 +40,76 @@ export default function AboutPage() {
             About
           </p>
           <h1 className="mt-3 text-balance text-[48px] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-900 md:text-[80px]">
-            A bird&apos;s eye view of the AI that actually works.
+            A bird&apos;s eye view of the AI tools worth trying.
           </h1>
           <p className="mt-6 max-w-2xl text-[19px] leading-[1.55] text-ink-500 md:text-[21px]">
-            AI BirdView is a human-curated directory of AI tools. We test, we
-            write, and we&apos;ll never list a product we wouldn&apos;t use ourselves.
+            AI BirdView is an independent directory of AI tools. Each listing puts what you need
+            to choose on one page: what the tool does, what it costs, where it falls short, and
+            what to try instead.
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-4xl px-5 lg:px-8 py-20 md:py-28">
         <p className="font-display text-[28px] leading-[1.25] tracking-[-0.01em] text-ink-800 md:text-[40px]">
-          The AI tool industry moves faster than any editorial team can keep up.
-          We slow down on purpose, and we&apos;d rather list 1,200 tools we&apos;ve
-          really used than 50,000 we&apos;ve only skimmed.
+          New AI tools launch every day, and most of them look the same from their homepage. We
+          sort them into categories, compare the ones people search for, and revise the buying
+          guides when prices and plans change.
         </p>
       </section>
 
-      {/* Principles */}
+      {/* How the directory works */}
       <section className="bg-ink-50/60 border-y border-ink-200">
         <div className="mx-auto max-w-7xl px-5 lg:px-8 py-24 md:py-28">
           <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-kiwi-700">
-            Principles
+            How it works
           </p>
           <h2 className="mt-3 max-w-2xl text-[34px] font-semibold leading-[1.05] tracking-[-0.028em] text-ink-900 md:text-[48px]">
-            Three editorial rules. Non-negotiable.
+            Four rules we keep.
           </h2>
 
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {[
-              {
-                n: "01",
-                t: "Test before we list.",
-                d: "Every featured tool is used by a human reviewer with a real workflow before it ships to the directory.",
-              },
-              {
-                n: "02",
-                t: "Sponsorship ≠ editorial.",
-                d: "We accept paid placement, but it&apos;s clearly labeled and never affects rankings, reviews, or trust scores.",
-              },
-              {
-                n: "03",
-                t: "Quarterly re-reviews.",
-                d: "Featured tools are re-evaluated every 90 days. If a tool slips, we&apos;ll say so.",
-              },
-            ].map((p) => (
-              <div
-                key={p.n}
-                className="rounded-3xl border border-ink-200 bg-ink-0 p-8"
-              >
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {RULES.map((p) => (
+              <div key={p.n} className="rounded-3xl border border-ink-200 bg-ink-0 p-8">
                 <div className="text-[13px] font-semibold text-kiwi-700">{p.n}</div>
-                <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.022em] text-ink-900">
-                  {p.t}
-                </h3>
-                <p
-                  className="mt-3 text-[15px] leading-relaxed text-ink-500"
-                  dangerouslySetInnerHTML={{ __html: p.d }}
-                />
+                <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.022em] text-ink-900">{p.t}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink-500">{p.d}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Team */}
-      <section id="reviewers" className="mx-auto max-w-7xl px-5 lg:px-8 py-24 md:py-28">
+      {/* How the site is paid for */}
+      <section id="money" className="mx-auto max-w-4xl px-5 lg:px-8 py-24 md:py-28">
         <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-kiwi-700">
-          The team
+          How we make money
         </p>
         <h2 className="mt-3 max-w-2xl text-[34px] font-semibold leading-[1.05] tracking-[-0.028em] text-ink-900 md:text-[48px]">
-          Editors, not algorithms.
+          Free to read, paid for by makers.
         </h2>
-        <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink-500">
-          Our reviewers come from product, journalism, and engineering. Each
-          one owns a specific category.
-        </p>
-
-        <div className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-          {TEAM.map((m) => (
-            <div
-              key={m.name}
-              className="rounded-2xl border border-ink-200 bg-ink-0 p-5"
-            >
-              <div
-                className="mb-4 aspect-square w-full overflow-hidden rounded-xl"
-                style={{
-                  background: `linear-gradient(135deg, ${m.swatch[0]} 0%, ${m.swatch[1]} 100%)`,
-                }}
-              >
-                <div className="flex h-full w-full items-center justify-center text-[42px] font-semibold text-ink-900/40">
-                  {m.name.split(" ").map((n) => n[0]).join("")}
-                </div>
-              </div>
-              <p className="text-[15px] font-semibold tracking-[-0.022em] text-ink-900">
-                {m.name}
-              </p>
-              <p className="mt-0.5 text-[13px] text-ink-500">{m.role}</p>
-            </div>
-          ))}
+        <div className="mt-6 max-w-2xl space-y-4 text-[16px] leading-relaxed text-ink-600">
+          <p>
+            Listing a tool is free. Makers who want more can pay for a Launch (listed the same
+            day, then a week in Spotlight), a month of Spotlight, or a sponsored review. A
+            sponsored review is written by us, keeps the cons, and says it&apos;s sponsored at the
+            top.
+          </p>
+          <p>
+            Makers can also claim their listing to correct it. If something on a page is wrong
+            and it isn&apos;t your tool, email us and we&apos;ll fix it.
+          </p>
         </div>
+        <Link
+          href="/submit#promote"
+          className="mt-8 inline-flex items-center gap-1.5 text-[15px] font-medium text-kiwi-700 hover:underline"
+        >
+          See the options for makers →
+        </Link>
       </section>
 
       {/* Contact */}
-      <section
-        id="contact"
-        className="bg-ink-900 text-ink-0"
-      >
+      <section id="contact" className="bg-ink-900 text-ink-0">
         <div className="mx-auto max-w-7xl px-5 lg:px-8 py-24 md:py-32">
           <div className="grid grid-cols-1 gap-12 md:grid-cols-2">
             <div>
@@ -130,39 +117,18 @@ export default function AboutPage() {
                 Talk to us
               </p>
               <h2 className="mt-3 text-[36px] font-semibold leading-[1.05] tracking-[-0.028em] md:text-[52px]">
-                Pitches, partnerships, press.
+                Questions, corrections, partnerships.
               </h2>
-              <p className="mt-5 max-w-md text-[16px] leading-relaxed text-ink-300">
-                We answer email within two business days. Don&apos;t spam us with
-                affiliate spreadsheets.
+              <p className="mt-8 text-[15px]">
+                <a className="hover:underline" href="mailto:hello@aibirdview.com">
+                  hello@aibirdview.com
+                </a>
               </p>
-              <div className="mt-8 space-y-2 text-[14px]">
-                <p>
-                  <span className="text-ink-400">Editorial</span>{" "}
-                  <a className="ml-2 hover:underline" href="mailto:editors@aibirdview.com">
-                    editors@aibirdview.com
-                  </a>
-                </p>
-                <p>
-                  <span className="text-ink-400">Press</span>{" "}
-                  <a className="ml-2 hover:underline" href="mailto:press@aibirdview.com">
-                    press@aibirdview.com
-                  </a>
-                </p>
-                <p>
-                  <span className="text-ink-400">Partnerships</span>{" "}
-                  <a className="ml-2 hover:underline" href="mailto:partners@aibirdview.com">
-                    partners@aibirdview.com
-                  </a>
-                </p>
-              </div>
             </div>
             <div className="rounded-3xl border border-ink-700 bg-ink-900/70 p-8">
-              <h3 className="text-[20px] font-semibold tracking-[-0.022em]">
-                Want to be reviewed?
-              </h3>
+              <h3 className="text-[20px] font-semibold tracking-[-0.022em]">Built an AI tool?</h3>
               <p className="mt-2 text-[14.5px] text-ink-300">
-                The fastest path to coverage is our submit form.
+                Submit it for free. We email you the moment it&apos;s live.
               </p>
               <Link
                 href="/submit"
@@ -177,14 +143,3 @@ export default function AboutPage() {
     </div>
   );
 }
-
-const TEAM = [
-  { name: "Maya Reyes", role: "Editor, Writing", swatch: ["#c8e6a8", "#8dc474"] },
-  { name: "Ari Patel", role: "Editor, Code", swatch: ["#ddd6fe", "#8b5cf6"] },
-  { name: "Sora Lin", role: "Editor, Image & Video", swatch: ["#fde68a", "#f59e0b"] },
-  { name: "Jonas Webb", role: "Editor, Productivity", swatch: ["#bae6fd", "#0ea5e9"] },
-  { name: "Nadia Khoury", role: "Editor, Marketing", swatch: ["#fed7aa", "#f97316"] },
-  { name: "Marcus Chen", role: "Editor, Research", swatch: ["#c7d2fe", "#6366f1"] },
-  { name: "Lily Tran", role: "Editor, Audio", swatch: ["#a7f3d0", "#10b981"] },
-  { name: "Oren Becker", role: "Editor-in-Chief", swatch: ["#fecaca", "#ef4444"] },
-];

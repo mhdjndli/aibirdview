@@ -140,10 +140,10 @@ export function ToolForm({
             <Field label="Founded year">
               <input name="founded" defaultValue={initial.founded ?? ""} className={inputCls} />
             </Field>
-            <Field label="Rating (0–5)">
+            <Field label="Sort rating (0–5)" hint="Ordering only, never shown">
               <input name="rating" type="number" step="0.1" min={0} max={5} defaultValue={initial.rating} className={inputCls} />
             </Field>
-            <Field label="Rating count">
+            <Field label="Sort weight" hint="Ordering only, never shown">
               <input name="ratingCount" type="number" min={0} defaultValue={initial.ratingCount} className={inputCls} />
             </Field>
           </Grid2>
@@ -206,7 +206,7 @@ export function ToolForm({
           <CheckRow name="published" label="Published" defaultChecked={initial.published} hint="Hide from public site if off." />
           <CheckRow name="featured" label="Featured" defaultChecked={initial.featured} hint="Shows under the Featured filter on /tools. The homepage grid picks itself weekly." />
           <CheckRow name="trending" label="Trending" defaultChecked={initial.trending} hint="Appears in 'Trending'." />
-          <CheckRow name="verified" label="Verified" defaultChecked={initial.verified} hint="Shows verified badge." />
+          <CheckRow name="verified" label="Verified" defaultChecked={initial.verified} hint="The maker proved they own it (set automatically when they verify an address on the tool's domain)." />
         </Card>
 
         <Card title="Card visual">

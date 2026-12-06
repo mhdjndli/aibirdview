@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "./Logo";
+import { NewsletterForm } from "./NewsletterForm";
 
 const COLS = [
   {
@@ -15,18 +16,18 @@ const COLS = [
     label: "For makers",
     links: [
       { href: "/submit", label: "Submit a tool" },
-      { href: "/submit#promote", label: "Promote your listing" },
+      { href: "/submit#promote", label: "Launch, Spotlight and reviews" },
       { href: "/submit#guidelines", label: "Listing guidelines" },
-      { href: "/about#reviewers", label: "Become a reviewer" },
+      { href: "/account", label: "Manage your listing" },
     ],
   },
   {
     label: "Company",
     links: [
       { href: "/about", label: "About" },
-      { href: "/about#press", label: "Press" },
+      { href: "/newsletter", label: "Newsletter" },
       { href: "/about#contact", label: "Contact" },
-      { href: "/about#legal", label: "Privacy & Terms" },
+      { href: "/privacy", label: "Privacy & terms" },
     ],
   },
 ];
@@ -46,29 +47,9 @@ export function Footer() {
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-ink-500">
-              A premium, human-curated directory of the AI tools worth your time.
+              An independent directory of AI tools, with pricing, alternatives and buying guides.
             </p>
-            <form
-              className="mt-6 flex max-w-sm overflow-hidden rounded-full border border-ink-200 bg-ink-0 focus-within:border-ink-400 transition-colors"
-              action="#"
-            >
-              <input
-                type="email"
-                required
-                placeholder="you@studio.com"
-                aria-label="Email"
-                className="flex-1 bg-transparent px-4 py-2.5 text-[14px] text-ink-800 placeholder:text-ink-400 outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-ink-900 px-4 text-[13px] font-medium text-ink-0 hover:bg-ink-700 transition-colors"
-              >
-                Subscribe
-              </button>
-            </form>
-            <p className="mt-2 text-[12px] text-ink-400">
-              The weekly digest. New tools, tested by humans.
-            </p>
+            <NewsletterForm source="footer" />
           </div>
 
           {COLS.map((col) => (
@@ -93,25 +74,9 @@ export function Footer() {
 
           <div className="md:col-span-2 lg:col-span-2">
             <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-500">
-              Elsewhere
+              Contact
             </p>
             <ul className="mt-4 space-y-2.5">
-              <li>
-                <a
-                  href="https://twitter.com"
-                  className="text-[14px] text-ink-700 hover:text-kiwi-700 transition-colors"
-                >
-                  Twitter / X
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://linkedin.com"
-                  className="text-[14px] text-ink-700 hover:text-kiwi-700 transition-colors"
-                >
-                  LinkedIn
-                </a>
-              </li>
               <li>
                 <a
                   href="mailto:hello@aibirdview.com"

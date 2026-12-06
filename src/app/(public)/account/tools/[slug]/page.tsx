@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { currentMember } from "@/lib/owner-session";
 import { OwnerEditForm } from "@/components/OwnerEditForm";
-import { featureTool, proposeEdit } from "../../actions";
-import { FEATURE_PLANS, featurePlan, featuringEnabled, formatDay } from "@/lib/featured";
+import { promoteTool, proposeEdit } from "../../actions";
+import { SPONSORED_REVIEW, SPOTLIGHT, featurePlan, featuringEnabled, formatDay } from "@/lib/featured";
 import { formatPrice } from "@/lib/stripe";
+import { daysAgo, statsSince, toolNumbers } from "@/lib/stats";
+import { badgeFor } from "@/lib/offers";
 
 export const metadata = {
   title: "Edit your listing | AI BirdView",
@@ -17,10 +19,10 @@ export default async function EditOwnedToolPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ saved?: string; claimed?: string; error?: string; featured?: string }>;
+  searchParams: Promise<{ saved?: string; claimed?: string; error?: string; featured?: string; paid?: string }>;
 }) {
   const { slug } = await params;
-  const { saved, claimed, error, featured } = await searchParams;
+  const { saved, claimed, error, featured, paid } = await searchParams;
   const email = await currentMember();
   if (!email) redirect(`/signin?next=/account/tools/${slug}`);
 
@@ -36,6 +38,18 @@ export default async function EditOwnedToolPage({
   if (owner?.status !== "ACTIVE") redirect("/account");
 
   const latest = tool.edits[0];
+  const [numbers, since, reviewOrder] = await Promise.all([
+    toolNumbers([tool.slug]),
+    statsSince(),
+    prisma.reviewOrder.findFirst({
+      where: { toolId: tool.id, status: { not: "REFUNDED" } },
+      orderBy: { paidAt: "desc" },
+      select: { status: true, postSlug: true },
+    }),
+  ]);
+  const stats = numbers.get(tool.slug)!;
+  const statsWindow =
+    since && since > daysAgo(30) ? `since ${formatDay(since)}` : "in the last 30 days";
   return (
     <section className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
       <Link href="/account" className="text-[13px] text-ink-500 hover:text-ink-800">← Your account</Link>
@@ -56,10 +70,15 @@ export default async function EditOwnedToolPage({
           <Link href={`/tools/${tool.slug}`} className="font-medium underline">your listing</Link>.
         </p>
       )}
-      {featurePlan(featured) && (
+      {(paid === "spotlight" || featurePlan(featured)) && (
         <p className="mt-6 rounded-xl border border-kiwi-200 bg-kiwi-50 px-4 py-3 text-[14px] text-kiwi-800">
-          Payment received. {tool.name} is featured on the homepage for{" "}
-          {featurePlan(featured)!.label.toLowerCase()}. It can take a minute to appear.
+          Payment received. {tool.name} is in Spotlight for {SPOTLIGHT.days} days. It can take a minute to appear.
+        </p>
+      )}
+      {paid === "review" && (
+        <p className="mt-6 rounded-xl border border-kiwi-200 bg-kiwi-50 px-4 py-3 text-[14px] text-kiwi-800">
+          Payment received. We&apos;ll write the review and email you the link within{" "}
+          {SPONSORED_REVIEW.businessDays} business days.
         </p>
       )}
       {error && (
@@ -71,9 +90,29 @@ export default async function EditOwnedToolPage({
         </p>
       )}
 
-      {featuringEnabled() && tool.published && (
-        <FeaturePanel slug={tool.slug} featuredUntil={tool.featuredUntil} />
+      {tool.published && (
+        <div className="mt-8 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-ink-200 bg-ink-0 p-5">
+            <p className="text-[12.5px] text-ink-500">Page views {statsWindow}</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.02em] text-ink-900">{stats.views.toLocaleString()}</p>
+          </div>
+          <div className="rounded-2xl border border-ink-200 bg-ink-0 p-5">
+            <p className="text-[12.5px] text-ink-500">Clicks to your site {statsWindow}</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.02em] text-ink-900">{stats.clicks.toLocaleString()}</p>
+          </div>
+        </div>
       )}
+
+      {featuringEnabled() && tool.published && (
+        <PromotePanel
+          slug={tool.slug}
+          name={tool.name}
+          featuredUntil={tool.featuredUntil}
+          review={reviewOrder}
+        />
+      )}
+
+      {tool.published && <BadgePanel tool={tool} />}
 
       <div className="mt-8">
         <OwnerEditForm
@@ -99,37 +138,82 @@ export default async function EditOwnedToolPage({
   );
 }
 
-function FeaturePanel({ slug, featuredUntil }: { slug: string; featuredUntil: Date | null }) {
+function PromotePanel({
+  slug,
+  name,
+  featuredUntil,
+  review,
+}: {
+  slug: string;
+  name: string;
+  featuredUntil: Date | null;
+  review: { status: string; postSlug: string | null } | null;
+}) {
   const active = featuredUntil && featuredUntil > new Date() ? featuredUntil : null;
+  const action = promoteTool.bind(null, slug);
   return (
-    <form id="featured" action={featureTool.bind(null, slug)} className="mt-8 scroll-mt-24 rounded-2xl border border-ink-200 bg-ink-0 p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink-900">Get featured this week</h2>
-        {active && (
-          <span className="rounded-full bg-kiwi-100 px-2.5 py-0.5 text-[12px] font-medium text-kiwi-800">
-            Featured until {formatDay(active)}
-          </span>
-        )}
+    <div id="promote" className="mt-8 scroll-mt-24 rounded-2xl border border-ink-200 bg-ink-0 p-5">
+      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink-900">Promote {name}</h2>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <form action={action} className="flex flex-col rounded-xl border border-ink-200 p-4">
+          <input type="hidden" name="product" value="spotlight" />
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-[15px] font-semibold text-ink-900">Spotlight</p>
+            <p className="text-[15px] font-semibold text-ink-900">
+              {formatPrice(SPOTLIGHT.cents)} <span className="text-[12.5px] font-normal text-ink-500">/ {SPOTLIGHT.days} days</span>
+            </p>
+          </div>
+          <p className="mt-1 flex-1 text-[13px] leading-relaxed text-ink-600">
+            On our homepage, at the top of your category, and as the &ldquo;Sponsored alternative&rdquo; on
+            similar tools&apos; pages, marked Sponsored.
+            {active ? ` You're in Spotlight until ${formatDay(active)}; buying more adds ${SPOTLIGHT.days} days after that.` : ""}
+          </p>
+          <button className="mt-4 self-start rounded-full bg-ink-900 px-4 py-2 text-[13.5px] font-medium text-ink-0 hover:bg-ink-800">
+            {active ? "Extend Spotlight →" : "Get Spotlight →"}
+          </button>
+        </form>
+        <form action={action} className="flex flex-col rounded-xl border border-ink-200 p-4">
+          <input type="hidden" name="product" value="review" />
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-[15px] font-semibold text-ink-900">Sponsored review</p>
+            <p className="text-[15px] font-semibold text-ink-900">{formatPrice(SPONSORED_REVIEW.cents)}</p>
+          </div>
+          <p className="mt-1 flex-1 text-[13px] leading-relaxed text-ink-600">
+            A full review written by our editors, published on our blog within {SPONSORED_REVIEW.businessDays} business
+            days and linked from your listing. Labeled sponsored; it keeps the cons.
+          </p>
+          {review ? (
+            <p className="mt-4 text-[13px] font-medium text-kiwi-700">
+              {review.status === "PUBLISHED" && review.postSlug ? (
+                <Link href={`/blog/${review.postSlug}`} className="hover:underline">Your review is live →</Link>
+              ) : (
+                "Ordered. We're writing it."
+              )}
+            </p>
+          ) : (
+            <button className="mt-4 self-start rounded-full border border-ink-200 px-4 py-2 text-[13.5px] font-medium text-ink-800 hover:bg-ink-50">
+              Order a review →
+            </button>
+          )}
+        </form>
       </div>
+    </div>
+  );
+}
+
+function BadgePanel({ tool }: { tool: { slug: string; name: string } }) {
+  const badge = badgeFor(tool);
+  return (
+    <div className="mt-8 rounded-2xl border border-ink-200 bg-ink-0 p-5">
+      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink-900">Add the badge to your site</h2>
       <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
-        Put your tool in &ldquo;Featured this week&rdquo; on the homepage, marked Sponsored.
-        {active ? " Buying more adds time after your current slot ends." : " It starts as soon as you pay."}
+        Paste this into your site&apos;s footer. It links to your listing, so visitors can read the reviews.
       </p>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {FEATURE_PLANS.map((p, i) => (
-          <label
-            key={p.id}
-            className="cursor-pointer rounded-xl border border-ink-200 px-3 py-3 transition-colors hover:border-ink-300 has-[:checked]:border-ink-900 has-[:checked]:ring-1 has-[:checked]:ring-ink-900"
-          >
-            <input type="radio" name="plan" value={p.id} defaultChecked={i === 0} className="sr-only" />
-            <span className="block text-[13px] font-medium text-ink-700">{p.label}</span>
-            <span className="mt-0.5 block text-[20px] font-semibold tracking-[-0.02em] text-ink-900">{formatPrice(p.cents)}</span>
-          </label>
-        ))}
-      </div>
-      <button className="mt-4 rounded-full bg-ink-900 px-5 py-2.5 text-[14px] font-medium text-ink-0 hover:bg-ink-800">
-        Continue to payment →
-      </button>
-    </form>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/badge/${tool.slug}.svg`} alt="" width={200} height={54} className="mt-4" />
+      <pre className="mt-4 overflow-x-auto whitespace-pre-wrap break-all rounded-xl border border-ink-200 bg-ink-50 p-3 font-mono text-[12px] leading-relaxed text-ink-700">
+        {badge.html}
+      </pre>
+    </div>
   );
 }

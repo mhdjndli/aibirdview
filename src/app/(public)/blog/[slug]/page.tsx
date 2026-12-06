@@ -4,6 +4,7 @@ import { getPostBySlug, getPublishedPosts, pickRelatedPosts } from "@/lib/querie
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
+import { NewsletterForm } from "@/components/NewsletterForm";
 
 const EDITORIAL_TEAM = `${SITE.name} Editorial Team`;
 
@@ -61,7 +62,7 @@ export default async function BlogPostPage({
   const post = await getPostBySlug(slug);
   if (!post || !post.published) notFound();
 
-  const [allPosts, reviewedTool] = await Promise.all([
+  const [allPosts, reviewedTool, sponsor] = await Promise.all([
     getPublishedPosts(),
     // A "<tool>-review" post sends readers on to the tool's listing.
     post.slug.endsWith("-review")
@@ -70,7 +71,13 @@ export default async function BlogPostPage({
           select: { slug: true, name: true, tagline: true },
         })
       : Promise.resolve(null),
+    // A review a maker paid for (see ReviewOrder) carries a sponsored notice.
+    prisma.reviewOrder.findFirst({
+      where: { postSlug: post.slug, status: { not: "REFUNDED" } },
+      select: { tool: { select: { name: true } } },
+    }),
   ]);
+  const contentHtml = sponsor ? sponsoredLinks(post.contentHtml) : post.contentHtml;
   const related = pickRelatedPosts(post, allPosts);
   const author = personName(post.author);
   const updated =
@@ -156,6 +163,12 @@ export default async function BlogPostPage({
             {post.title}
           </h1>
           <p className="mt-5 text-[18px] leading-relaxed text-ink-500">{post.excerpt}</p>
+          {sponsor && (
+            <p className="mt-6 rounded-xl border border-kiwi-200 bg-kiwi-50 px-4 py-3 text-[14px] leading-relaxed text-kiwi-900">
+              <strong>Sponsored review.</strong> {sponsor.tool.name} paid for this review. We wrote it, the
+              verdict and the cons are our own, and the maker didn&apos;t approve it before publishing.
+            </p>
+          )}
 
           <div className="mt-7 flex flex-wrap items-center gap-3 text-[13px] text-ink-500">
             {author ? (
@@ -203,7 +216,7 @@ export default async function BlogPostPage({
         <div
           className="prose prose-ink max-w-none"
           // contentHtml is generated from Tiptap on the admin side and stored sanitized
-          dangerouslySetInnerHTML={{ __html: post.contentHtml }}
+          dangerouslySetInnerHTML={{ __html: contentHtml }}
         />
         {reviewedTool && (
           <Link
@@ -217,6 +230,9 @@ export default async function BlogPostPage({
             <span className="mt-1 block text-[14px] leading-relaxed text-ink-600">{reviewedTool.tagline}</span>
           </Link>
         )}
+        <div className="mt-12">
+          <NewsletterForm source="guide" variant="card" />
+        </div>
       </div>
 
       {related.length > 0 && (
@@ -250,4 +266,21 @@ export default async function BlogPostPage({
       )}
     </article>
   );
+}
+
+/** In a sponsored post, links to other sites carry rel="sponsored", as Google asks for paid links. */
+function sponsoredLinks(html: string) {
+  const own = new URL(SITE.url).hostname.replace(/^www\./, "");
+  return html.replace(/<a\b([^>]*)>/gi, (tag, attrs: string) => {
+    const href = /\shref="(https?:\/\/[^"]+)"/i.exec(attrs)?.[1];
+    if (!href) return tag;
+    let host = "";
+    try {
+      host = new URL(href).hostname.replace(/^www\./, "");
+    } catch {
+      return tag;
+    }
+    if (host === own || host.endsWith(`.${own}`)) return tag;
+    return `<a${attrs.replace(/\srel="[^"]*"/i, "")} rel="sponsored noopener">`;
+  });
 }

@@ -47,26 +47,15 @@ export function submitterConfirmationEmail(args: {
   websiteUrl: string;
   categoryName: string;
   freeDays: number;
-  /** Checkout link and price label for the paid same-day review, when offered. */
-  fastTrack?: { url: string; price: string } | null;
+  /** Checkout links for the paid options, when payments are on. */
+  offer?: PaidOffer | null;
 }) {
   const subject = `We've got ${args.toolName}: review starts now`;
   const when = `usually within ${args.freeDays} days`;
-  const preheader = args.fastTrack
-    ? `Your submission is in the free queue (reviewed ${when}). Need it live today? Same-day review is ${args.fastTrack.price}.`
+  const preheader = args.offer
+    ? `Your submission is in the free queue (reviewed ${when}). Want it live today? Launch it for ${args.offer.launchPrice}.`
     : `Your submission landed safely. It will be reviewed ${when}.`;
-  const fastTrackBlock = args.fastTrack
-    ? `
-      <tr><td style="padding:0 32px 8px;">
-        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
-          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">Launching soon? Get listed today.</p>
-          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
-            Skip the queue for ${escapeHtml(args.fastTrack.price)}: we review ${escapeHtml(args.toolName)} the same day and publish it within hours. If we can't list it, you get a full refund.
-          </p>
-          <a href="${escapeAttr(args.fastTrack.url)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Get listed today for ${escapeHtml(args.fastTrack.price)} →</a>
-        </div>
-      </td></tr>`
-    : "";
+  const offerBlock = args.offer ? launchBlock(args.toolName, args.offer, "Launching soon? Go live today.") : "";
 
   const html = shell({
     preheader,
@@ -93,7 +82,7 @@ export function submitterConfirmationEmail(args: {
           </table>
         </div>
       </td></tr>
-${fastTrackBlock}
+${offerBlock}
       <tr><td style="padding:18px 32px 24px;">
         <p style="margin:0 0 6px;font-size:14px;color:${INK_700};line-height:1.6;">
           While you wait, you can <a href="${SITE.url}/tools" style="color:${KIWI_DARK};text-decoration:none;">browse the directory</a> to see how other listings look.
@@ -105,7 +94,7 @@ ${fastTrackBlock}
   const text = `Thanks, ${args.contactName}.
 
 We've received your submission for ${args.toolName}. Free reviews take ${when}, and we list the tools that pass our editorial review. If it's approved, we'll email you as soon as it's published.
-${args.fastTrack ? `\nLaunching soon? Get listed today for ${args.fastTrack.price} (same-day review, full refund if we can't list it):\n${args.fastTrack.url}\n` : ""}
+${args.offer ? `\n${launchText(args.offer)}\n` : ""}
 What we received:
   Tool:     ${args.toolName}
   Website:  ${args.websiteUrl}
@@ -116,6 +105,42 @@ Browse the directory while you wait: ${SITE.url}/tools
 The AI BirdView team`;
 
   return { subject, html, text };
+}
+
+/** The paid ways to skip the free queue, as links. */
+export type PaidOffer = {
+  launchUrl: string;
+  launchPrice: string;
+  /** Days of Spotlight that come with a Launch. */
+  launchDays: number;
+  fastUrl: string;
+  fastPrice: string;
+  fastHours: number;
+};
+
+function launchBlock(toolName: string, offer: PaidOffer, heading: string) {
+  const tool = escapeHtml(toolName);
+  return `
+      <tr><td style="padding:0 32px 8px;">
+        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
+          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">${escapeHtml(heading)}</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
+            Launch ${tool} for ${escapeHtml(offer.launchPrice)}: we review it today and publish it within ${offer.fastHours} hours, then it spends ${offer.launchDays} days in Spotlight, on our homepage, at the top of its category and next to similar tools. You also get the views and clicks it brings. If we can't list it, you get a full refund.
+          </p>
+          <a href="${escapeAttr(offer.launchUrl)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Launch it for ${escapeHtml(offer.launchPrice)} →</a>
+          <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:${INK_500};">
+            Only need it listed sooner? <a href="${escapeAttr(offer.fastUrl)}" style="color:${KIWI_DARK};text-decoration:none;">Same-day review for ${escapeHtml(offer.fastPrice)}</a>.
+          </p>
+        </div>
+      </td></tr>`;
+}
+
+function launchText(offer: PaidOffer) {
+  return `Launching soon? Launch it for ${offer.launchPrice}: reviewed today and published within ${offer.fastHours} hours, then ${offer.launchDays} days in Spotlight on our homepage, at the top of its category and next to similar tools. Full refund if we can't list it:
+${offer.launchUrl}
+
+Only need it listed sooner? Same-day review for ${offer.fastPrice}:
+${offer.fastUrl}`;
 }
 
 // -------- Admin notification --------
@@ -230,9 +255,32 @@ export function submitterApprovedEmail(args: {
   toolName: string;
   contactName: string;
   toolUrl: string;
+  /** The "Listed on AI BirdView" badge for the maker's site. */
+  badge: { imageUrl: string; html: string };
+  /** Checkout links for Spotlight and a sponsored review, when payments are on. */
+  promote: { spotlightUrl: string; spotlightPrice: string; spotlightDays: number; reviewUrl: string; reviewPrice: string } | null;
 }) {
+  const tool = escapeHtml(args.toolName);
   const subject = `${args.toolName} is now live on ${SITE.name}`;
   const preheader = `Your listing has been approved and published. Take a look.`;
+  const p = args.promote;
+
+  const promoteBlock = p
+    ? `
+      <tr><td style="padding:0 32px 8px;">
+        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
+          <p style="margin:0 0 10px;font-size:15px;font-weight:600;color:${INK_900};">Want more people to find ${tool}?</p>
+          <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:${INK_700};">
+            <strong style="color:${INK_900};">Spotlight, ${escapeHtml(p.spotlightPrice)} for ${p.spotlightDays} days.</strong> ${tool} on our homepage, at the top of its category, and as the "Sponsored alternative" on similar tools' pages, marked Sponsored.
+          </p>
+          <a href="${escapeAttr(p.spotlightUrl)}" style="display:inline-block;margin:4px 0 14px;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:10px 18px;border-radius:999px;">Get Spotlight →</a>
+          <p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:${INK_700};">
+            <strong style="color:${INK_900};">Sponsored review, ${escapeHtml(p.reviewPrice)}.</strong> A full review written by our editors, published on our blog and linked from your listing. It's labeled sponsored and keeps the cons, which is why readers trust it.
+          </p>
+          <a href="${escapeAttr(p.reviewUrl)}" style="color:${KIWI_DARK};text-decoration:none;font-size:14px;font-weight:500;">Order a review →</a>
+        </div>
+      </td></tr>`
+    : "";
 
   const html = shell({
     preheader,
@@ -240,19 +288,30 @@ export function submitterApprovedEmail(args: {
       <tr><td style="padding:8px 32px 0;">
         <p style="margin:18px 0 6px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:${KIWI_DARK};">Approved</p>
         <h1 style="margin:0 0 8px;font-size:24px;line-height:1.25;letter-spacing:-0.022em;color:${INK_900};font-weight:600;">
-          ${escapeHtml(args.toolName)} is live.
+          ${tool} is live.
         </h1>
         <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK_700};">
-          Good news, ${escapeHtml(args.contactName)}: your submission has been approved and <strong style="color:${INK_900};">${escapeHtml(args.toolName)}</strong> is now listed in the directory.
+          Good news, ${escapeHtml(args.contactName)}: your submission has been approved and <strong style="color:${INK_900};">${tool}</strong> is now listed in the directory.
         </p>
       </td></tr>
 
-      <tr><td style="padding:0 32px 28px;">
+      <tr><td style="padding:0 32px 24px;">
         <a href="${escapeAttr(args.toolUrl)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:12px 22px;border-radius:999px;">View your listing →</a>
         <p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:${INK_700};">
-          You own this listing. To update its description, pricing or images, <a href="${SITE.url}/signin" style="color:${KIWI_DARK};text-decoration:none;">sign in with this email address</a>.
+          You own this listing. <a href="${SITE.url}/signin" style="color:${KIWI_DARK};text-decoration:none;">Sign in with this email address</a> to update its description, pricing or images, and to see how many people viewed it and clicked through to your site.
         </p>
       </td></tr>
+
+      <tr><td style="padding:0 32px 20px;">
+        <div style="border:1px solid ${INK_300};border-radius:14px;background:${INK_50};padding:18px 20px;">
+          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">Add the badge to your site</p>
+          <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:${INK_700};">Show visitors where to find your reviews. Paste this HTML into your site's footer:</p>
+          <img src="${escapeAttr(args.badge.imageUrl)}" width="200" height="54" alt="Listed on AI BirdView" style="display:block;margin:0 0 12px;border:0;" />
+          <pre style="margin:0;white-space:pre-wrap;word-break:break-all;font-family:Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:${INK_700};background:#ffffff;border:1px solid ${INK_300};border-radius:10px;padding:10px 12px;">${escapeHtml(args.badge.html)}</pre>
+        </div>
+      </td></tr>
+${promoteBlock}
+      <tr><td style="padding:12px 32px 4px;"></td></tr>
     `,
   });
 
@@ -260,8 +319,19 @@ export function submitterApprovedEmail(args: {
 
 View your listing: ${args.toolUrl}
 
-You own this listing. To update it, sign in with this email address: ${SITE.url}/signin
+You own this listing. Sign in with this email address to update it and to see how many people viewed it and clicked through to your site: ${SITE.url}/signin
 
+Add the badge to your site (paste this HTML into your footer):
+${args.badge.html}
+${
+  p
+    ? `
+Want more people to find ${args.toolName}?
+- Spotlight, ${p.spotlightPrice} for ${p.spotlightDays} days: on our homepage, at the top of its category and next to similar tools, marked Sponsored. ${p.spotlightUrl}
+- Sponsored review, ${p.reviewPrice}: a full review written by our editors, labeled sponsored and linked from your listing. ${p.reviewUrl}
+`
+    : ""
+}
 The ${SITE.name} team`;
 
   return { subject, html, text };
@@ -331,29 +401,34 @@ function plain(title: string, body: string[], cta?: { label: string; url: string
   return [title, "", ...body.map(strip), ...(cta ? ["", `${cta.label}: ${cta.url}`] : []), "", `The ${SITE.name} team`].join("\n");
 }
 
-type PaidFeature = { label: string; endsAt: Date | null };
+type PaidFeature = { label: string; days: number; endsAt: Date | null };
 
 const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 
-/** Receipt for a submitter's same-day review and/or featured placement, or an owner's featured placement. */
+const SPOTLIGHT_WHERE = `on the homepage, at the top of its category, and as the "Sponsored alternative" on similar tools' pages, all marked Sponsored`;
+
+/** Receipt for a submitter's Launch, same-day review or Spotlight, or an owner's Spotlight. */
 export function paymentReceivedEmail(args: { toolName: string; fastTrackHours: number | null; feature: PaidFeature | null; toolUrl?: string }) {
   const name = `<strong>${escapeHtml(args.toolName)}</strong>`;
-  const title = args.fastTrackHours
+  const launch = args.feature?.label === "Launch";
+  const title = launch
+    ? `Payment received: ${args.toolName} launches today`
+    : args.fastTrackHours
     ? `Payment received: ${args.toolName} goes live today`
-    : `Payment received: ${args.toolName} will be featured`;
+    : `Payment received: ${args.toolName} is in Spotlight`;
   const body = [
     ...(args.fastTrackHours
-      ? [`Thanks! Your same-day review for ${name} is paid. We'll review it today and publish it within ${args.fastTrackHours} hours.`]
+      ? [`Thanks! Your ${launch ? "Launch" : "same-day review"} for ${name} is paid. We'll review it today and publish it within ${args.fastTrackHours} hours.`]
       : []),
     ...(args.feature
       ? [
           args.feature.endsAt
-            ? `${name} is featured on the ${SITE.name} homepage for ${escapeHtml(args.feature.label.toLowerCase())}, until ${formatDay(args.feature.endsAt)}.`
-            : `${name} will be featured on the ${SITE.name} homepage for ${escapeHtml(args.feature.label.toLowerCase())}, starting the day it goes live.`,
+            ? `${name} is in Spotlight for ${args.feature.days} days, until ${formatDay(args.feature.endsAt)}: ${SPOTLIGHT_WHERE}.`
+            : `Once it's live, ${name} spends ${args.feature.days} days in Spotlight: ${SPOTLIGHT_WHERE}.`,
         ]
       : []),
     args.toolUrl
-      ? `Featured tools are marked Sponsored and appear in the "Featured this week" section.`
+      ? `Sign in at ${SITE.url.replace(/^https?:\/\//, "")}/account with this email address to see the views and clicks it gets.`
       : `We'll email you the link as soon as it's live. If we can't list it, we'll refund you in full.`,
   ];
   const cta = args.toolUrl ? { label: "View your listing", url: args.toolUrl } : undefined;
@@ -367,8 +442,14 @@ export function adminPaymentEmail(args: {
   publishBy?: Date | null;
   fastTrack: boolean;
   feature: PaidFeature | null;
+  review?: boolean;
 }) {
-  const bought = [args.fastTrack && "a same-day review", args.feature && `featuring for ${args.feature.label.toLowerCase()}`]
+  const launch = args.feature?.label === "Launch";
+  const bought = [
+    args.review && "a sponsored review",
+    args.fastTrack && !launch && "a same-day review",
+    args.feature && (launch ? "a Launch (same-day review and a week of Spotlight)" : `${args.feature.label} for ${args.feature.days} days`),
+  ]
     .filter(Boolean)
     .join(" and ");
   const title = `Paid: ${args.toolName}`;
@@ -378,13 +459,41 @@ export function adminPaymentEmail(args: {
       ? [`It publishes automatically at ${args.publishBy.toUTCString()} unless you review it first.`]
       : []),
     ...(args.feature
-      ? [args.feature.endsAt ? `Featured until ${args.feature.endsAt.toUTCString()}.` : "The featured slot starts when the tool goes live."]
+      ? [args.feature.endsAt ? `In Spotlight until ${args.feature.endsAt.toUTCString()}.` : "Spotlight starts when the tool goes live."]
+      : []),
+    ...(args.review
+      ? [`Write the review, publish it on the blog within 10 business days, then mark the order published on /admin/checkouts. Reply to this email to reach the buyer (for a login or a demo).`]
       : []),
   ];
-  const cta = args.submissionId
+  const cta = args.review
+    ? { label: "Open review orders", url: `${SITE.url}/admin/checkouts#reviews` }
+    : args.submissionId
     ? { label: "Review submission", url: `${SITE.url}/admin/submissions/${args.submissionId}` }
     : { label: "Open listing", url: `${SITE.url}/admin/tools/${args.toolSlug}/edit` };
   return { subject: title, html: notice({ eyebrow: "Paid", title, body, cta }), text: plain(title, body, cta) };
+}
+
+/** Receipt for a sponsored review. */
+export function reviewOrderEmail(args: { toolName: string; businessDays: number }) {
+  const name = `<strong>${escapeHtml(args.toolName)}</strong>`;
+  const title = `Payment received: your sponsored review of ${args.toolName}`;
+  const body = [
+    `Thanks! Your sponsored review of ${name} is paid. One of our editors will use the tool and write a full review: what it does, who it's for, pricing, pros and cons, and how it compares with the alternatives.`,
+    `We'll publish it on the ${SITE.name} blog within ${args.businessDays} business days, labeled sponsored, link it from your listing, and email you the link. The verdict and the cons are our own.`,
+    `If ${name} needs an account or a demo to try properly, we'll email you to ask.`,
+  ];
+  return { subject: title, html: notice({ eyebrow: "Payment received", title, body }), text: plain(title, body) };
+}
+
+/** The sponsored review a maker paid for is published. */
+export function reviewPublishedEmail(args: { toolName: string; postUrl: string }) {
+  const title = `Your sponsored review of ${args.toolName} is live`;
+  const body = [
+    `Our review of <strong>${escapeHtml(args.toolName)}</strong> is published on the ${SITE.name} blog, labeled sponsored and linked from your listing.`,
+    `Feel free to share it, quote it or link to it from your own site.`,
+  ];
+  const cta = { label: "Read the review", url: args.postUrl };
+  return { subject: title, html: notice({ eyebrow: "Review published", title, body, cta }), text: plain(title, body, cta) };
 }
 
 export function submitterRejectedEmail(args: { toolName: string; reason: string | null; refunded: boolean }) {
@@ -477,13 +586,11 @@ export function fastTrackReminderEmail(args: {
   contactName: string;
   /** When the free review is due, e.g. "December 19". */
   dueBy: string;
-  price: string;
-  fastTrackHours: number;
-  url: string;
+  offer: PaidOffer;
 }) {
   const tool = escapeHtml(args.toolName);
   const subject = `${args.toolName} is still in the free queue`;
-  const preheader = `Free reviews can take until ${args.dueBy}. A same-day review is ${args.price}, with a full refund if we can't list it.`;
+  const preheader = `Free reviews can take until ${args.dueBy}. Launch it today for ${args.offer.launchPrice}, with a full refund if we can't list it.`;
 
   const html = shell({
     preheader,
@@ -496,17 +603,7 @@ export function fastTrackReminderEmail(args: {
           Hi ${escapeHtml(args.contactName)}, a week ago you submitted <strong style="color:${INK_900};">${tool}</strong>. It's waiting in our free review queue, and free reviews can take until <strong style="color:${INK_900};">${escapeHtml(args.dueBy)}</strong>.
         </p>
       </td></tr>
-
-      <tr><td style="padding:0 32px 8px;">
-        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
-          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">Want it live sooner?</p>
-          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
-            A same-day review is ${escapeHtml(args.price)}: we review ${tool} today and publish it within ${args.fastTrackHours} hours. If we can't list it, you get a full refund.
-          </p>
-          <a href="${escapeAttr(args.url)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Get listed today for ${escapeHtml(args.price)} →</a>
-        </div>
-      </td></tr>
-
+${launchBlock(args.toolName, args.offer, "Want it live sooner?")}
       <tr><td style="padding:18px 32px 24px;">
         <p style="margin:0;font-size:14px;color:${INK_700};line-height:1.6;">
           Happy to wait? There's nothing to do: we'll email you once ${tool} has been reviewed. This is the only reminder we'll send about it.
@@ -519,12 +616,23 @@ export function fastTrackReminderEmail(args: {
 
 A week ago you submitted ${args.toolName}. It's waiting in our free review queue, and free reviews can take until ${args.dueBy}.
 
-Want it live sooner? A same-day review is ${args.price}: we review it today and publish it within ${args.fastTrackHours} hours. If we can't list it, you get a full refund.
-${args.url}
+${launchText(args.offer)}
 
 Happy to wait? There's nothing to do: we'll email you once it has been reviewed. This is the only reminder we'll send about it.
 
 The AI BirdView team`;
 
   return { subject, html, text };
+}
+
+// -------- Newsletter --------
+
+export function newsletterConfirmEmail(args: { confirmUrl: string }) {
+  const title = "Confirm your subscription";
+  const body = [
+    `Click the button to start getting the ${SITE.name} weekly email: new AI tools worth a look, price changes and shutdowns, and our latest guides.`,
+    `Didn't sign up? Ignore this email and you won't hear from us.`,
+  ];
+  const cta = { label: "Confirm my subscription", url: args.confirmUrl };
+  return { subject: `Confirm your ${SITE.name} subscription`, html: notice({ eyebrow: "Newsletter", title, body, cta }), text: plain(title, body, cta) };
 }

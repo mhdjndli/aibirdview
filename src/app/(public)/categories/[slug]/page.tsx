@@ -48,7 +48,9 @@ export default async function CategoryPage({
   const catRaw = await getCategoryBySlug(slug);
   if (!catRaw) notFound();
   const category = serializeCategory(catRaw);
-  const tools = (await getTools({ categorySlug: slug })).map(serializeTool);
+  // Tools with a paid Spotlight running come first, labeled Sponsored.
+  const all = (await getTools({ categorySlug: slug })).map(serializeTool);
+  const tools = [...all.filter((t) => t.sponsored), ...all.filter((t) => !t.sponsored)];
   const phrase = categoryPhrase(category.slug, category.name);
   const guideSlugs = CATEGORY_SEO[category.slug]?.guides ?? [];
   const guidesRaw = guideSlugs.length
@@ -72,7 +74,7 @@ export default async function CategoryPage({
             mainEntity: {
               "@type": "ItemList",
               numberOfItems: tools.length,
-              itemListElement: tools.slice(0, 30).map((t, i) => ({
+              itemListElement: all.slice(0, 30).map((t, i) => ({
                 "@type": "ListItem",
                 position: i + 1,
                 name: t.name,
@@ -150,7 +152,7 @@ export default async function CategoryPage({
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map((t) => (
-            <ToolCard key={t.slug} tool={t} />
+            <ToolCard key={t.slug} tool={t} sponsored={t.sponsored} />
           ))}
         </div>
       </section>

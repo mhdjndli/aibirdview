@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { refreshVerified } from "@/lib/verified";
 import { auth } from "@/auth";
 import { sendEmail } from "@/lib/email";
 import { ownerClaimApprovedEmail, ownerEditDecisionEmail } from "@/lib/emails/submission-emails";
@@ -74,6 +75,7 @@ export async function setOwnerStatus(ownerId: string, status: "ACTIVE" | "REVOKE
     data: { status },
     include: { tool: { select: { name: true, slug: true } } },
   });
+  await refreshVerified(owner.toolId);
   if (status === "ACTIVE") {
     const mail = ownerClaimApprovedEmail({ toolName: owner.tool.name });
     void sendEmail({ to: owner.email, ...mail, tags: [{ name: "type", value: "owner_claim_approved" }] });

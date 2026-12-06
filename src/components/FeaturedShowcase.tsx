@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SerializedTool } from "@/lib/serializers";
-import { FEATURE_PLANS, formatDay } from "@/lib/featured";
+import { LAUNCH, formatDay } from "@/lib/featured";
 import { formatPrice } from "@/lib/stripe";
 
 export type FeaturedItem = { tool: SerializedTool; sponsored: boolean };
@@ -11,7 +11,7 @@ export type FeaturedItem = { tool: SerializedTool; sponsored: boolean };
  */
 export function FeaturedShowcase({ items, weekStart }: { items: FeaturedItem[]; weekStart: Date }) {
   if (items.length === 0) return null;
-  const from = formatPrice(FEATURE_PLANS[0].cents);
+  const from = formatPrice(LAUNCH.cents);
   return (
     <section aria-labelledby="featured-heading" className="relative overflow-hidden border-b border-ink-200 bg-ink-0">
       <div
@@ -48,12 +48,12 @@ export function FeaturedShowcase({ items, weekStart }: { items: FeaturedItem[]; 
               Week of {formatDay(weekStart)}
             </span>
             <Link
-              href="/submit"
+              href="/submit#promote"
               className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-4 py-2 text-[13px] font-medium text-ink-0 transition-transform duration-300 ease-[var(--ease-spring)] hover:scale-[1.02]"
             >
               Feature your tool
               <span className="text-ink-400">·</span>
-              <span className="text-kiwi-200">from {from}/wk</span>
+              <span className="text-kiwi-200">from {from}</span>
             </Link>
           </div>
         </div>
@@ -67,9 +67,9 @@ export function FeaturedShowcase({ items, weekStart }: { items: FeaturedItem[]; 
         </ul>
 
         <p className="mt-6 text-center text-[12.5px] text-ink-400">
-          Picks rotate every Monday. A sponsored tool takes one of these spots the day it goes live.{" "}
-          <Link href="/submit" className="font-medium text-kiwi-700 hover:underline">
-            Get yours →
+          Picks rotate every Monday. A tool in Spotlight keeps a spot here for as long as its Spotlight runs.{" "}
+          <Link href="/submit#promote" className="font-medium text-kiwi-700 hover:underline">
+            See the options →
           </Link>
         </p>
       </div>
@@ -196,7 +196,8 @@ function StarIcon() {
 }
 function VerifiedIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 12 12" fill="none" className="shrink-0" aria-label="Verified">
+    <svg width="13" height="13" viewBox="0 0 12 12" fill="none" className="shrink-0" role="img" aria-label="Verified by the maker">
+      <title>The maker verified they run this tool</title>
       <path
         d="M6 1l1.42 1.05 1.77-.06.07 1.77L10.4 5l-1.14 1.34.34 1.74-1.74.34L7 9.94l-1-1L4.65 9.94 4 8.5l-1.74-.34.34-1.74L1.6 5l1.14-1.24L2.81 2.0l1.77.06z"
         fill="#22c55e"

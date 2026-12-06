@@ -5,7 +5,6 @@ export const metadata = { title: "Settings | Admin" };
 export const dynamic = "force-dynamic";
 
 type HeroS = { eyebrow?: string | null; headline?: string; subhead?: string };
-type StatsS = { listed?: string; categories?: string; reviewTime?: string; readers?: string };
 type SocialS = { twitter?: string; linkedin?: string; email?: string };
 type FooterS = { tagline?: string };
 
@@ -16,7 +15,6 @@ export default async function SettingsPage({
 }) {
   const [settings, sp] = await Promise.all([getAllSettings(), searchParams]);
   const hero = (settings.hero ?? {}) as HeroS;
-  const stats = (settings.stats ?? {}) as StatsS;
   const social = (settings.social ?? {}) as SocialS;
   const footer = (settings.footer ?? {}) as FooterS;
 
@@ -51,23 +49,6 @@ export default async function SettingsPage({
           <Field label="Subhead">
             <textarea name="hero_subhead" rows={3} defaultValue={hero.subhead ?? ""} className={inputCls} />
           </Field>
-        </Card>
-
-        <Card title="Stats strip">
-          <Grid2>
-            <Field label="Tools listed">
-              <input name="stat_listed" defaultValue={stats.listed ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Categories">
-              <input name="stat_categories" defaultValue={stats.categories ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Median review time">
-              <input name="stat_reviewTime" defaultValue={stats.reviewTime ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Monthly readers">
-              <input name="stat_readers" defaultValue={stats.readers ?? ""} className={inputCls} />
-            </Field>
-          </Grid2>
         </Card>
 
         <Card title="Social links">

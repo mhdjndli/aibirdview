@@ -49,7 +49,10 @@ export function ToolCard({
           {category?.glyph} <span>{category?.name}</span>
         </div>
         {tool.verified && (
-          <div className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-ink-0/95 px-2 py-1 text-[11px] font-medium text-ink-800 shadow-sm">
+          <div
+            title="The maker verified they run this tool"
+            className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-ink-0/95 px-2 py-1 text-[11px] font-medium text-ink-800 shadow-sm"
+          >
             <VerifiedIcon /> Verified
           </div>
         )}
@@ -71,10 +74,12 @@ export function ToolCard({
                 <div className="flex items-center gap-1 text-[12px] font-medium text-ink-800">
                   <StarIcon /> {tool.rating.toFixed(1)}
                 </div>
-                <div className="text-[11px] text-ink-400">{tool.ratingCount.toLocaleString()}</div>
+                <div className="text-[11px] text-ink-400">
+                  {tool.ratingCount.toLocaleString()} {tool.ratingCount === 1 ? "review" : "reviews"}
+                </div>
               </>
             ) : (
-              <div className="text-[11px] text-ink-400">No rating yet</div>
+              <div className="text-[11px] text-ink-400">No reviews yet</div>
             )}
           </div>
         </div>

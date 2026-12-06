@@ -6,6 +6,7 @@ import { startMemberSession } from "@/lib/owner-session";
 import { checkClaim } from "@/lib/claim-domain";
 import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { adminClaimEmail } from "@/lib/emails/submission-emails";
+import { revalidatePath } from "next/cache";
 
 const schema = z.object({
   email: z.string().trim().email().max(160),
@@ -43,6 +44,9 @@ export async function POST(req: Request) {
     create: { toolId: tool.id, email, method: "EMAIL_DOMAIN" },
     update: { status: "ACTIVE", method: "EMAIL_DOMAIN" },
   });
+  // An address on the tool's own domain proves the maker runs it.
+  await prisma.tool.update({ where: { id: tool.id }, data: { verified: true } });
+  revalidatePath(`/tools/${tool.slug}`);
   const mail = adminClaimEmail({ toolName: tool.name, toolSlug: tool.slug, email, pending: false });
   void sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...mail, tags: [{ name: "type", value: "admin_claim" }] });
   return NextResponse.json({ ok: true, redirect: `/account/tools/${tool.slug}?claimed=1` });

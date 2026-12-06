@@ -18,7 +18,6 @@ export default function PublicLayout({
             name: SITE.name,
             url: SITE.url,
             logo: absoluteUrl("/favicon.svg"),
-            sameAs: ["https://twitter.com", "https://linkedin.com"],
           },
           {
             "@context": "https://schema.org",
