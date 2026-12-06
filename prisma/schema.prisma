@@ -108,6 +108,7 @@ model Tool {
 
   featuredPlacements FeaturedPlacement[]
   checkoutClicks     CheckoutClick[]
+  reviewOrders       ReviewOrder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -486,4 +487,76 @@ model CheckoutClick {
   @@index([createdAt])
   @@index([submissionId])
   @@index([toolId])
+}
+
+// ---------- Site stats ----------
+
+// Daily counts from the in-page beacon (src/instrumentation-client.ts and
+// /api/e), with bots and signed-in admins left out. `kind` says what `key` is:
+//   view: a page path, e.g. /tools/acme
+//   out:  a tool slug; a click on the tool's "Visit" link
+//   ext:  a host; a click on any other link to another site
+//   ref:  the site a visit came from, e.g. google.com
+model DailyStat {
+  day   DateTime @db.Date
+  kind  String
+  key   String
+  count Int      @default(0)
+
+  @@id([day, kind, key])
+  @@index([kind, key])
+}
+
+// ---------- Newsletter ----------
+
+enum SubscriberStatus {
+  PENDING // signed up but hasn't clicked the confirmation link
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+model Subscriber {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  status         SubscriberStatus @default(PENDING)
+  // Where they signed up: footer, guide, newsletter page or submit form.
+  source         String?
+  // Secret in the confirm and unsubscribe links.
+  token          String           @unique
+  createdAt      DateTime         @default(now())
+  confirmSentAt  DateTime?
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+
+  @@index([status])
+}
+
+// ---------- Sponsored reviews ----------
+
+enum ReviewOrderStatus {
+  PAID // waiting to be written
+  PUBLISHED
+  REFUNDED
+}
+
+// A paid review of a listed tool, written by the editors, published on the
+// blog and labeled sponsored. Created by the Stripe webhook; `postSlug` links
+// the published post, which then carries the sponsored notice.
+model ReviewOrder {
+  id                    String            @id @default(cuid())
+  tool                  Tool              @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  toolId                String
+  email                 String
+  amountCents           Int
+  status                ReviewOrderStatus @default(PAID)
+  stripeSessionId       String            @unique
+  stripePaymentIntentId String?
+  postSlug              String?
+  paidAt                DateTime          @default(now())
+  publishedAt           DateTime?
+  refundedAt            DateTime?
+
+  @@index([status])
+  @@index([toolId])
+  @@index([postSlug])
 }

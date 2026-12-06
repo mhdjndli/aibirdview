@@ -11,7 +11,10 @@ type NavItem = { href: string; label: string; icon: React.ReactNode };
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: "Overview",
-    items: [{ href: "/admin", label: "Dashboard", icon: <DashIcon /> }],
+    items: [
+      { href: "/admin", label: "Dashboard", icon: <DashIcon /> },
+      { href: "/admin/stats", label: "Stats", icon: <ChartIcon /> },
+    ],
   },
   {
     label: "Directory",
@@ -160,6 +163,14 @@ function DashIcon() {
       <rect x="9.5" y="2.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
       <rect x="2.5" y="9.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
       <rect x="9.5" y="9.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+function ChartIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M2.5 13.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M4.5 11V8M8 11V4.5M11.5 11V6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
