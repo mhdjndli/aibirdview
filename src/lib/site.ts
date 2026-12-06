@@ -6,6 +6,9 @@ export const SITE = {
   twitter: "@aibirdview",
 };
 
+/** The postal address offer emails show in their footer (US CAN-SPAM asks for one). */
+export const MAIL_ADDRESS: string | null = "1390 Prince of Wales Dr, Ottawa, ON, Canada";
+
 export function absoluteUrl(path: string) {
   return SITE.url.replace(/\/$/, "") + (path.startsWith("/") ? path : `/${path}`);
 }

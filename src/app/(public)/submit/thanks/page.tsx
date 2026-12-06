@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { FAST_TRACK_HOURS, FREE_REVIEW_DAYS } from "@/lib/approve-submission";
-import { featurePlan } from "@/lib/featured";
+import { LAUNCH_INTRO, featurePlan } from "@/lib/featured";
 import { submissionOffer } from "@/lib/offers";
+import { formatPrice } from "@/lib/stripe";
 
 export const metadata = {
   title: "Submission status | AI BirdView",
@@ -11,13 +12,14 @@ export const metadata = {
 
 // Where Stripe Checkout returns to (paid=1 on success, plus fast=1 and/or
 // feature=<plan> for what was bought), and where checkout links land when the
-// submission was already handled.
+// submission was already handled, or when the one-time Launch price can't be
+// used (offer=ended or offer=unavailable).
 export default async function SubmitThanksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; paid?: string; fast?: string; feature?: string }>;
+  searchParams: Promise<{ id?: string; paid?: string; fast?: string; feature?: string; offer?: string }>;
 }) {
-  const { id, paid, fast, feature } = await searchParams;
+  const { id, paid, fast, feature, offer: introOffer } = await searchParams;
   const sub = id
     ? await prisma.submission.findUnique({
         where: { id },
@@ -69,11 +71,24 @@ export default async function SubmitThanksPage({
   }
 
   const offer = offers && sub ? submissionOffer(sub.id, "thanks") : null;
+  const introPrice = formatPrice(LAUNCH_INTRO.cents);
+  const introNote = !offer
+    ? null
+    : introOffer === "ended"
+      ? `The ${introPrice} Launch price ended on ${LAUNCH_INTRO.lastDay}. You can still launch at the regular price below.`
+      : introOffer === "unavailable"
+        ? `The ${introPrice} Launch price is only for the tools we emailed about it. You can still launch at the regular price below.`
+        : null;
 
   return (
     <section className="mx-auto max-w-2xl px-5 py-20 text-center lg:px-8">
       <h1 className="text-balance text-[34px] font-semibold tracking-[-0.028em] text-ink-900 md:text-[44px]">{title}</h1>
       <p className="mx-auto mt-4 max-w-lg text-[16px] leading-relaxed text-ink-600">{body}</p>
+      {introNote && (
+        <p className="mx-auto mt-6 max-w-lg rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-[14px] text-ink-700">
+          {introNote}
+        </p>
+      )}
       {offer && (
         <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-ink-200 bg-ink-0 p-5 text-left">
           <p className="text-[15px] font-semibold text-ink-900">Launching soon? Go live today.</p>

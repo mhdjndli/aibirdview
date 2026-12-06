@@ -64,7 +64,8 @@ async function recordPlacement(
       data: {
         plan: plan.id,
         days: plan.days,
-        amountCents: plan.cents,
+        // What checkout charged for it (a Launch at the intro price is less); older sessions don't say.
+        amountCents: Number(session.metadata?.featureCents) || plan.cents,
         email: data.email.trim().toLowerCase(),
         submissionId: data.submissionId ?? null,
         toolId: data.toolId ?? null,

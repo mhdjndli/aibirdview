@@ -25,7 +25,7 @@ const SECTIONS: { h: string; p: string[] }[] = [
   {
     h: "Email",
     p: [
-      "We email you about things you started: a verification code, your submission, your listing, a payment. The newsletter goes only to people who confirmed their subscription, and every issue has an unsubscribe link.",
+      "We email you about things you started: a verification code, your submission, your listing, a payment. Now and then we email makers an offer for their submission or listing, such as a faster review or a paid placement, and every offer has an unsubscribe link. The newsletter goes only to people who confirmed their subscription, and every issue has an unsubscribe link.",
       "To have your data deleted, email hello@aibirdview.com from the address you used.",
     ],
   },

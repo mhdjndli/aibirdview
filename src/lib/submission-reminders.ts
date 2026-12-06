@@ -3,6 +3,7 @@ import { sendEmail } from "@/lib/email";
 import { fastTrackReminderEmail } from "@/lib/emails/submission-emails";
 import { submissionOffer } from "@/lib/offers";
 import { fastTrackEnabled } from "@/lib/stripe";
+import { optOutHeaders, optOutUrl, optedOutEmails } from "@/lib/email-optout";
 
 // A week after a free submission, offer the paid same-day review once.
 export const REMINDER_AFTER_DAYS = 7;
@@ -24,7 +25,8 @@ export type ReminderResult = { sent: string[]; failed: string[] };
 /**
  * Emails the day-7 same-day review offer for free submissions still waiting.
  * One email per sender per week: someone who submitted ten tools hears about
- * one of them, and the rest are marked as reminded too.
+ * one of them, and the rest are marked as reminded too. Senders who
+ * unsubscribed from offers are marked as reminded without an email.
  */
 export async function sendFastTrackReminders(): Promise<ReminderResult> {
   const result: ReminderResult = { sent: [], failed: [] };
@@ -55,6 +57,7 @@ export async function sendFastTrackReminders(): Promise<ReminderResult> {
     ).map((s) => baseEmail(s.email))
   );
 
+  const optedOut = await optedOutEmails();
   const bySender = new Map<string, typeof due>();
   for (const sub of due) {
     const key = baseEmail(sub.email);
@@ -74,12 +77,16 @@ export async function sendFastTrackReminders(): Promise<ReminderResult> {
     });
     if (claimed.count === 0) continue;
 
+    if (subs.some((s) => optedOut.has(s.email.trim().toLowerCase()))) continue;
+
     const sub = subs[0];
+    const unsubscribeUrl = await optOutUrl(sub.email);
     const mail = fastTrackReminderEmail({
       toolName: sub.name,
       contactName: sub.contactName,
       dueBy: sub.publishBy!.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }),
       offer: submissionOffer(sub.id, "reminder")!,
+      unsubscribeUrl,
     });
     const sent = await sendEmail({
       to: sub.email,
@@ -87,6 +94,7 @@ export async function sendFastTrackReminders(): Promise<ReminderResult> {
       html: mail.html,
       text: mail.text,
       tags: [{ name: "type", value: "fast_track_reminder" }],
+      headers: optOutHeaders(unsubscribeUrl),
     });
 
     if (sent.ok) {

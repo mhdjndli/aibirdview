@@ -16,6 +16,21 @@ export type FeaturePlan = {
 
 /** For new submissions: listed within FAST_TRACK_HOURS, then a week of Spotlight. */
 export const LAUNCH: FeaturePlan = { id: "launch", label: "Launch", days: 7, cents: 2900, sameDay: true };
+/**
+ * Launch at a lower price, offered once by email in December 2026
+ * (scripts/send-launch-offers.ts) to people whose free review was still a
+ * week or more away. Only the submissions it was sent for get the price
+ * (see src/lib/launch-intro.ts).
+ */
+export const LAUNCH_INTRO = {
+  id: "intro",
+  cents: 1900,
+  /** The last day, as the email states it. */
+  lastDay: "December 20",
+  /** The end of December 20 in every time zone. */
+  endsAt: new Date("2026-12-21T12:00:00Z"),
+} as const;
+
 /** For listed tools: a month of Spotlight. */
 export const SPOTLIGHT: FeaturePlan = { id: "spotlight", label: "Spotlight", days: 30, cents: 4900, sameDay: false };
 

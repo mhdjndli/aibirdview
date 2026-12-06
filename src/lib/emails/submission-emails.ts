@@ -1,4 +1,4 @@
-import { SITE } from "@/lib/site";
+import { MAIL_ADDRESS, SITE } from "@/lib/site";
 
 const KIWI_DARK = "#467434";
 const INK_900 = "#1d1d1f";
@@ -8,7 +8,7 @@ const INK_300 = "#d2d2d7";
 const INK_100 = "#f5f5f7";
 const INK_50 = "#fbfbfd";
 
-function shell({ preheader, content }: { preheader: string; content: string }) {
+function shell({ preheader, content, footer }: { preheader: string; content: string; footer?: string }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,7 +30,7 @@ function shell({ preheader, content }: { preheader: string; content: string }) {
         </td></tr>
         ${content}
         <tr><td style="padding:24px 32px 28px;border-top:1px solid ${INK_100};color:${INK_500};font-size:12px;line-height:1.5;">
-          You're receiving this email from <a href="${SITE.url}" style="color:${KIWI_DARK};text-decoration:none;">${SITE.url.replace(/^https?:\/\//,"")}</a>.
+          ${footer ?? `You're receiving this email from <a href="${SITE.url}" style="color:${KIWI_DARK};text-decoration:none;">${SITE.url.replace(/^https?:\/\//,"")}</a>.`}
         </td></tr>
       </table>
     </td></tr>
@@ -247,6 +247,20 @@ function escapeHtml(s: string) {
 }
 function escapeAttr(s: string) {
   return escapeHtml(s);
+}
+
+/**
+ * The footer of an offer email: why they got it, the link that stops offers
+ * (see src/lib/email-optout.ts) and our postal address. `reason` is HTML.
+ */
+function offerFooter(reason: string, unsubscribeUrl: string) {
+  const address = MAIL_ADDRESS ? `<br />${escapeHtml(`${SITE.name}, ${MAIL_ADDRESS}`)}` : "";
+  return `You're getting this because ${reason}. Don't want offers from us? <a href="${escapeAttr(unsubscribeUrl)}" style="color:${KIWI_DARK};text-decoration:underline;">Unsubscribe</a>.${address}`;
+}
+
+function offerFooterText(reason: string, unsubscribeUrl: string) {
+  const address = MAIL_ADDRESS ? `\n${SITE.name}, ${MAIL_ADDRESS}` : "";
+  return `--\nYou're getting this because ${reason}. Don't want offers from us? Unsubscribe: ${unsubscribeUrl}${address}`;
 }
 
 // -------- Submitter approval (tool is live) --------
@@ -623,9 +637,12 @@ export function fastTrackReminderEmail(args: {
   /** When the free review is due, e.g. "December 19". */
   dueBy: string;
   offer: PaidOffer;
+  /** The link that stops offer emails to this address. */
+  unsubscribeUrl?: string;
 }) {
   const tool = escapeHtml(args.toolName);
   const subject = `${args.toolName} is still in the free queue`;
+  const reason = `you submitted ${args.toolName} to ${SITE.name}`;
   const preheader = `Free reviews can take until ${args.dueBy}. Launch it today for ${args.offer.launchPrice}, with a full refund if we can't list it.`;
 
   const html = shell({
@@ -646,6 +663,7 @@ ${launchBlock(args.toolName, args.offer, "Want it live sooner?")}
         </p>
       </td></tr>
     `,
+    footer: args.unsubscribeUrl ? offerFooter(escapeHtml(reason), args.unsubscribeUrl) : undefined,
   });
 
   const text = `Hi ${args.contactName},
@@ -656,7 +674,89 @@ ${launchText(args.offer)}
 
 Happy to wait? There's nothing to do: we'll email you once it has been reviewed. This is the only reminder we'll send about it.
 
-The AI BirdView team`;
+The AI BirdView team${args.unsubscribeUrl ? `\n\n${offerFooterText(reason, args.unsubscribeUrl)}` : ""}`;
+
+  return { subject, html, text };
+}
+
+// -------- One-time Launch offer --------
+
+/**
+ * Sent once to people whose free review is still a week or more away: Launch
+ * at a lower price for a limited time. It stands in for their day-7 reminder,
+ * so nobody gets both.
+ */
+export function launchIntroOfferEmail(args: {
+  toolName: string;
+  contactName: string;
+  /** When the free review is due, e.g. "December 19". */
+  dueBy: string;
+  /** Last day of the lower price, e.g. "December 20". */
+  endsOn: string;
+  /** The lower price, e.g. "$19". */
+  introPrice: string;
+  /** Checkout links. launchUrl charges the lower price; launchPrice is the regular one. */
+  offer: PaidOffer;
+  /** The link that stops offer emails to this address. */
+  unsubscribeUrl: string;
+}) {
+  const tool = escapeHtml(args.toolName);
+  const o = args.offer;
+  const subject = `${args.toolName} can go live today`;
+  const reason = `you submitted ${args.toolName} to ${SITE.name}`;
+  const preheader = `Launch it for ${args.introPrice} instead of ${o.launchPrice} until ${args.endsOn}. Full refund if we can't list it.`;
+
+  const html = shell({
+    preheader,
+    content: `
+      <tr><td style="padding:8px 32px 0;">
+        <h1 style="margin:24px 0 8px;font-size:24px;line-height:1.25;letter-spacing:-0.022em;color:${INK_900};font-weight:600;">
+          Want ${tool} live today?
+        </h1>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK_700};">
+          Hi ${escapeHtml(args.contactName)}, <strong style="color:${INK_900};">${tool}</strong> is in our free review queue, and free reviews can take until <strong style="color:${INK_900};">${escapeHtml(args.dueBy)}</strong>. If you'd rather not wait, you can launch it for less until ${escapeHtml(args.endsOn)}.
+        </p>
+      </td></tr>
+
+      <tr><td style="padding:0 32px 8px;">
+        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
+          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">
+            Launch for ${escapeHtml(args.introPrice)} <span style="font-weight:400;color:${INK_500};text-decoration:line-through;">${escapeHtml(o.launchPrice)}</span>, until ${escapeHtml(args.endsOn)}
+          </p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
+            We review ${tool} today and publish it within ${o.fastHours} hours. Then it spends ${o.launchDays} days in Spotlight: on our homepage, at the top of its category and next to similar tools, marked Sponsored. You'll see how many people view it and click through to your site. If we can't list it, you get a full refund.
+          </p>
+          <a href="${escapeAttr(o.launchUrl)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Launch it for ${escapeHtml(args.introPrice)} →</a>
+          <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:${INK_500};">
+            Only need it listed sooner? <a href="${escapeAttr(o.fastUrl)}" style="color:${KIWI_DARK};text-decoration:none;">Same-day review for ${escapeHtml(o.fastPrice)}</a>.
+          </p>
+        </div>
+      </td></tr>
+
+      <tr><td style="padding:18px 32px 24px;">
+        <p style="margin:0;font-size:14px;color:${INK_700};line-height:1.6;">
+          Happy to wait? There's nothing to do: we'll email you once ${tool} has been reviewed. This is the only reminder we'll send about it.
+        </p>
+      </td></tr>
+    `,
+    footer: offerFooter(escapeHtml(reason), args.unsubscribeUrl),
+  });
+
+  const text = `Hi ${args.contactName},
+
+${args.toolName} is in our free review queue, and free reviews can take until ${args.dueBy}. If you'd rather not wait, you can launch it for less until ${args.endsOn}.
+
+Launch for ${args.introPrice} (normally ${o.launchPrice}): we review it today and publish it within ${o.fastHours} hours, then it spends ${o.launchDays} days in Spotlight on our homepage, at the top of its category and next to similar tools, marked Sponsored. Full refund if we can't list it:
+${o.launchUrl}
+
+Only need it listed sooner? Same-day review for ${o.fastPrice}:
+${o.fastUrl}
+
+Happy to wait? There's nothing to do: we'll email you once it has been reviewed. This is the only reminder we'll send about it.
+
+The ${SITE.name} team
+
+${offerFooterText(reason, args.unsubscribeUrl)}`;
 
   return { subject, html, text };
 }
@@ -687,6 +787,8 @@ export function guideSpotOfferEmail(args: {
   checkoutUrl: string;
   /** The owner's page, to pick a different guide. */
   accountUrl: string;
+  /** The link that stops offer emails to this address. */
+  unsubscribeUrl: string;
 }) {
   const tool = escapeHtml(args.toolName);
   const g = args.guide;
@@ -729,11 +831,12 @@ export function guideSpotOfferEmail(args: {
       </td></tr>
 
       <tr><td style="padding:18px 32px 24px;">
-        <p style="margin:0;font-size:13px;color:${INK_500};line-height:1.6;">
-          You're getting this because ${tool} is listed on AI BirdView. This is the only email we'll send you about guide spots.
+        <p style="margin:0;font-size:14px;color:${INK_700};line-height:1.6;">
+          This is the only email we'll send you about guide spots.
         </p>
       </td></tr>
     `,
+    footer: offerFooter(`${tool} is listed on ${SITE.name}`, args.unsubscribeUrl),
   });
 
   const text = `${hi}
@@ -749,9 +852,11 @@ ${args.checkoutUrl}
 Rather be in a different guide? Pick one for your category in your account:
 ${args.accountUrl}
 
-You're getting this because ${args.toolName} is listed on AI BirdView. This is the only email we'll send you about guide spots.
+This is the only email we'll send you about guide spots.
 
-The ${SITE.name} team`;
+The ${SITE.name} team
+
+${offerFooterText(`${args.toolName} is listed on ${SITE.name}`, args.unsubscribeUrl)}`;
 
   return { subject, html, text };
 }

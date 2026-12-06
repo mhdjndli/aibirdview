@@ -1,6 +1,7 @@
 // Emails the makers of listed tools an offer of a Sponsored pick in the
 // best-of guide that fits their tool best (guideSpotOfferEmail). Each tool is
 // offered once: offered tools are kept in the Setting "guideOffersSent".
+// Addresses that unsubscribed from offers are skipped.
 //
 // Dry run (the default) lists who would get it and sends nothing:
 //   npx tsx --env-file=.env.local --tsconfig tsconfig.json scripts/send-guide-offers.ts --limit=50
@@ -17,6 +18,7 @@ import { toolCheckoutLink } from "@/lib/checkout";
 import { GUIDE_SPOT } from "@/lib/featured";
 import { formatPrice } from "@/lib/stripe";
 import { SITE } from "@/lib/site";
+import { optOutHeaders, optOutUrl, optedOutEmails } from "@/lib/email-optout";
 
 const LOG_KEY = "guideOffersSent";
 
@@ -57,6 +59,7 @@ async function main() {
   if (testTo && !only) throw new Error("--test-to needs --tool=<slug>");
 
   const log = await readLog();
+  const optedOut = await optedOutEmails();
   const tools = await prisma.tool.findMany({
     where: {
       published: true,
@@ -81,6 +84,7 @@ async function main() {
     if (!testTo && log[tool.slug]) continue; // offered before
     const email = (tool.submission?.email ?? tool.owners[0]?.email ?? "").trim().toLowerCase();
     if (!email || (!testTo && seen.has(email))) continue; // one email per person per run
+    if (!testTo && optedOut.has(email)) continue; // unsubscribed from offers
     const options = await guideOptions({ ...tool, categorySlug: tool.category.slug });
     if (options.some((o) => o.mine)) continue; // already bought one
     const guide = options.find(canBuySpot);
@@ -97,6 +101,7 @@ async function main() {
 
   for (const { tool, email, guide } of offers) {
     const { title, ranks } = await guideRanks(guide.slug);
+    const unsubscribeUrl = await optOutUrl(testTo ?? email);
     const mail = guideSpotOfferEmail({
       toolName: tool.name,
       contactName: tool.submission?.contactName?.trim().split(/\s+/)[0] || null,
@@ -113,6 +118,7 @@ async function main() {
       perGuide: GUIDE_SPOT.perGuide,
       checkoutUrl: toolCheckoutLink(tool.id, "guide", "guideoffer", guide.slug),
       accountUrl: `${SITE.url}/account/tools/${tool.slug}#guide-spot`,
+      unsubscribeUrl,
     });
     if (!send && !testTo) {
       console.log(`would send: ${tool.name} -> ${guide.slug} | "${mail.subject}"`);
@@ -124,6 +130,7 @@ async function main() {
       html: mail.html,
       text: mail.text,
       tags: [{ name: "type", value: testTo ? "test" : "guide_offer" }],
+      headers: optOutHeaders(unsubscribeUrl),
     });
     console.log(`${res.ok ? "sent" : "FAILED"}: ${tool.name} -> ${guide.slug}${res.ok ? ` (${res.id})` : `: ${res.error}`}`);
     if (res.ok && !testTo) {

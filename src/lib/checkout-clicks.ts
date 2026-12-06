@@ -10,6 +10,7 @@ export const CHECKOUT_SOURCES = {
   account: "Owner account",
   golive: "Go-live email",
   guideoffer: "Guide spot email",
+  introoffer: "$19 Launch email",
 } as const;
 
 export type CheckoutSource = keyof typeof CHECKOUT_SOURCES;

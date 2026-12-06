@@ -11,7 +11,14 @@ import { SITE, absoluteUrl } from "@/lib/site";
 
 /** Launch, or the same-day review alone, for a submission still in the free queue. Null when payments are off. */
 export function submissionOffer(submissionId: string, source: CheckoutSource): PaidOffer | null {
-  if (!fastTrackEnabled()) return null;
+  return fastTrackEnabled() ? submissionOfferLinks(submissionId, source) : null;
+}
+
+/**
+ * The same links without checking that payments are on here, for scripts
+ * that run without the Stripe key but email links to the live site.
+ */
+export function submissionOfferLinks(submissionId: string, source: CheckoutSource): PaidOffer {
   const checkout = `${SITE.url}/api/checkout/submission?submission=${encodeURIComponent(submissionId)}`;
   return {
     launchUrl: `${checkout}&feature=${LAUNCH.id}&src=${source}`,

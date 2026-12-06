@@ -17,6 +17,8 @@ export type SendArgs = {
   text?: string;
   replyTo?: string;
   tags?: { name: string; value: string }[];
+  /** Extra headers, e.g. optOutHeaders() on offer emails. */
+  headers?: Record<string, string>;
 };
 
 /**
@@ -38,6 +40,7 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; id?: str
       text: args.text,
       replyTo: args.replyTo,
       tags: args.tags,
+      headers: args.headers,
     });
     if (res.error) {
       console.error("[email] Resend error", res.error);
