@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPostBySlug, getPublishedPosts, pickRelatedPosts } from "@/lib/queries";
 import { JsonLd } from "@/components/JsonLd";
-import { absoluteUrl, SITE } from "@/lib/site";
+import { absoluteUrl, outboundUrl, SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { decorateGuide, linkedToolSlugs, sponsoredSlot } from "@/lib/guide-html";
+import { guideCategory, guideTools, sponsoredPicks, type SponsoredPick } from "@/lib/guides";
+import { GUIDE_SPOT } from "@/lib/featured";
 
 const EDITORIAL_TEAM = `${SITE.name} Editorial Team`;
 
@@ -62,7 +65,8 @@ export default async function BlogPostPage({
   const post = await getPostBySlug(slug);
   if (!post || !post.published) notFound();
 
-  const [allPosts, reviewedTool, sponsor] = await Promise.all([
+  const sellsSpots = guideCategory(post.slug) !== null;
+  const [allPosts, reviewedTool, sponsor, tools, picks] = await Promise.all([
     getPublishedPosts(),
     // A "<tool>-review" post sends readers on to the tool's listing.
     post.slug.endsWith("-review")
@@ -76,8 +80,15 @@ export default async function BlogPostPage({
       where: { postSlug: post.slug, status: { not: "REFUNDED" } },
       select: { tool: { select: { name: true } } },
     }),
+    // Logos and Visit links for the listed tools the post names.
+    guideTools(linkedToolSlugs(post.contentHtml)),
+    sellsSpots ? sponsoredPicks(post.slug) : Promise.resolve(null),
   ]);
-  const contentHtml = sponsor ? sponsoredLinks(post.contentHtml) : post.contentHtml;
+  const guide = decorateGuide(post.contentHtml, tools);
+  const contentHtml = sponsor ? sponsoredLinks(guide.html) : guide.html;
+  // The sponsored picks sit after the guide's comparison table.
+  const slot = picks?.length ? sponsoredSlot(contentHtml) : contentHtml.length;
+  const [lead, rest] = [contentHtml.slice(0, slot), contentHtml.slice(slot)];
   const related = pickRelatedPosts(post, allPosts);
   const author = personName(post.author);
   const updated =
@@ -139,6 +150,24 @@ export default async function BlogPostPage({
               },
             ],
           },
+          // The tools a best-of guide ranks, in its order.
+          ...(guide.entries.length >= 3
+            ? [
+                {
+                  "@context": "https://schema.org",
+                  "@type": "ItemList",
+                  name: post.title,
+                  itemListOrder: "https://schema.org/ItemListOrderAscending",
+                  numberOfItems: guide.entries.length,
+                  itemListElement: guide.entries.map((t, i) => ({
+                    "@type": "ListItem",
+                    position: i + 1,
+                    name: t.name,
+                    url: absoluteUrl(`/tools/${t.slug}`),
+                  })),
+                },
+              ]
+            : []),
         ]}
       />
       <section className="relative overflow-hidden border-b border-ink-200">
@@ -165,7 +194,7 @@ export default async function BlogPostPage({
           <p className="mt-5 text-[18px] leading-relaxed text-ink-500">{post.excerpt}</p>
           {sponsor && (
             <p className="mt-6 rounded-xl border border-kiwi-200 bg-kiwi-50 px-4 py-3 text-[14px] leading-relaxed text-kiwi-900">
-              <strong>Sponsored review.</strong> {sponsor.tool.name} paid for this review. We wrote it, the
+              <strong>Sponsored review.</strong> {sponsor.tool.name}{" "}paid for this review. We wrote it, the
               verdict and the cons are our own, and the maker didn&apos;t approve it before publishing.
             </p>
           )}
@@ -216,8 +245,19 @@ export default async function BlogPostPage({
         <div
           className="prose prose-ink max-w-none"
           // contentHtml is generated from Tiptap on the admin side and stored sanitized
-          dangerouslySetInnerHTML={{ __html: contentHtml }}
+          dangerouslySetInnerHTML={{ __html: lead }}
         />
+        {picks && picks.length > 0 && <SponsoredPicks picks={picks} />}
+        {rest && <div className="prose prose-ink max-w-none" dangerouslySetInnerHTML={{ __html: rest }} />}
+        {picks && picks.length < GUIDE_SPOT.perGuide && (
+          <p className="mt-12 border-t border-ink-200 pt-5 text-[13px] leading-relaxed text-ink-500">
+            {`Make a tool for this list? Up to ${GUIDE_SPOT.perGuide} listed tools can take a spot in this guide's Sponsored picks. `}
+            <Link href="/submit#guide-spots" className="font-medium text-ink-700 underline underline-offset-2 hover:text-ink-900">
+              How it works
+            </Link>
+            . Paid spots are labeled and don&apos;t change our ranking.
+          </p>
+        )}
         {reviewedTool && (
           <Link
             href={`/tools/${reviewedTool.slug}`}
@@ -265,6 +305,76 @@ export default async function BlogPostPage({
         </section>
       )}
     </article>
+  );
+}
+
+/**
+ * Paid spots in a best-of guide (see GuideSpot). They sit apart from the
+ * ranked list, marked Sponsored, and their links carry rel="sponsored".
+ */
+function SponsoredPicks({ picks }: { picks: SponsoredPick[] }) {
+  return (
+    <aside aria-labelledby="sponsored-picks" className="my-10 rounded-2xl border border-ink-200 bg-ink-50/70 p-4 md:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
+        <h2 id="sponsored-picks" className="text-[12px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+          Sponsored picks
+        </h2>
+        <p className="text-[12.5px] text-ink-500">Paid placements, not part of our ranking</p>
+      </div>
+      <ul className="mt-3 space-y-3">
+        {picks.map((p) => (
+          <li key={p.slug} className="flex gap-4 rounded-xl border border-ink-200 bg-ink-0 p-4">
+            {p.logoMediaId ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/media/${p.logoMediaId}`}
+                alt=""
+                width={48}
+                height={48}
+                loading="lazy"
+                className="h-12 w-12 shrink-0 rounded-xl border border-ink-200 bg-ink-0 object-contain"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-kiwi-100 text-[18px] font-semibold text-kiwi-800"
+              >
+                {p.name.charAt(0)}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Link href={`/tools/${p.slug}`} className="text-[16.5px] font-semibold tracking-[-0.01em] text-ink-900 hover:text-kiwi-700">
+                  {p.name}
+                </Link>
+                <span className="rounded-full border border-ink-200 px-2 py-0.5 text-[11px] font-medium text-ink-500">
+                  Sponsored
+                </span>
+              </p>
+              <p className="mt-1 text-[14.5px] leading-snug text-ink-600">{p.tagline}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+                <a
+                  href={outboundUrl(p.url)}
+                  target="_blank"
+                  rel="sponsored noopener"
+                  data-out={p.slug}
+                  className="rounded-full bg-ink-900 px-4 py-1.5 font-medium text-ink-0 hover:bg-ink-800"
+                >
+                  Visit {p.name} ↗
+                </a>
+                <Link href={`/tools/${p.slug}`} className="font-medium text-kiwi-700 hover:underline">
+                  Pricing, pros and cons
+                </Link>
+                <span className="text-ink-500">
+                  {p.pricing}
+                  {p.priceFrom ? ` · from ${p.priceFrom}` : ""}
+                </span>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

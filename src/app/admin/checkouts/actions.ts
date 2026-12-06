@@ -74,3 +74,38 @@ export async function markReviewRefunded(orderId: string) {
   revalidatePath("/admin/checkouts");
   backToReviews("refunded");
 }
+
+function backToSpots(result: string): never {
+  redirect(`/admin/checkouts?spot=${result}#guide-spots`);
+}
+
+async function revalidateSpot(spot: { postSlug: string; tool: { slug: string } }) {
+  revalidatePath(`/blog/${spot.postSlug}`);
+  revalidatePath(`/tools/${spot.tool.slug}`);
+  revalidatePath("/admin/checkouts");
+}
+
+/** Takes a tool out of a guide's Sponsored picks now (it stops showing within a minute). */
+export async function endGuideSpot(spotId: string) {
+  await requireAdmin();
+  const now = new Date();
+  const spot = await prisma.guideSpot.findUnique({ where: { id: spotId }, include: { tool: { select: { slug: true } } } });
+  if (!spot || spot.endsAt <= now) backToSpots("gone");
+  await prisma.guideSpot.update({
+    where: { id: spot.id },
+    // A spot that hadn't started yet is cancelled: it starts and ends now.
+    data: { endsAt: now, ...(spot.startsAt > now && { startsAt: now }) },
+  });
+  await revalidateSpot(spot);
+  backToSpots("ended");
+}
+
+/** After refunding in Stripe: the spot stops showing and stops counting toward the guide's limit. */
+export async function markGuideSpotRefunded(spotId: string) {
+  await requireAdmin();
+  const spot = await prisma.guideSpot.findUnique({ where: { id: spotId }, include: { tool: { select: { slug: true } } } });
+  if (!spot || spot.refundedAt) backToSpots("gone");
+  await prisma.guideSpot.update({ where: { id: spot.id }, data: { refundedAt: new Date() } });
+  await revalidateSpot(spot);
+  backToSpots("refunded");
+}

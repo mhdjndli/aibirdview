@@ -9,6 +9,7 @@ import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { adminClaimEmail, adminEditEmail } from "@/lib/emails/submission-emails";
 import { applyToolChanges, type EditData } from "@/lib/tool-edits";
 import { openToolCheckout, toolProduct } from "@/lib/checkout";
+import { buyableGuide } from "@/lib/guides";
 import { SITE } from "@/lib/site";
 
 export async function signOut() {
@@ -140,14 +141,25 @@ export async function requestManualClaim(slug: string, formData: FormData) {
   redirect(`/claim/${slug}?requested=1`);
 }
 
-// Sends an owner to Stripe Checkout for a month of Spotlight or a sponsored
-// review of their listed tool. The webhook does the rest once they've paid.
+// Sends an owner to Stripe Checkout for a month of Spotlight, a sponsored
+// review, or a spot in a best-of guide for their listed tool. The webhook
+// does the rest once they've paid.
 export async function promoteTool(slug: string, formData: FormData) {
   const { email, tool } = await requireOwner(slug);
   const product = toolProduct(String(formData.get("product") ?? ""));
   const back = `${SITE.url}/account/tools/${slug}`;
   if (!product) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Choose what to buy.")}`);
   if (!tool.published) redirect(`/account/tools/${slug}?error=${encodeURIComponent("Only live listings can be promoted.")}`);
-  const url = await openToolCheckout({ tool, product, email, source: "account", back });
+
+  let guide: { slug: string; title: string } | undefined;
+  if (product === "guide") {
+    const category = await prisma.category.findUnique({ where: { id: tool.categoryId }, select: { slug: true } });
+    const option = category
+      ? await buyableGuide({ ...tool, categorySlug: category.slug }, String(formData.get("guide") ?? ""))
+      : null;
+    if (!option) redirect(`/account/tools/${slug}?guide=full#guide-spot`);
+    guide = { slug: option.slug, title: option.title };
+  }
+  const url = await openToolCheckout({ tool, product, email, source: "account", back, guide });
   redirect(url ?? back);
 }

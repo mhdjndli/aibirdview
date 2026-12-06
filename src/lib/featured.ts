@@ -37,6 +37,9 @@ export function featurePlan(id: string | null | undefined): FeaturePlan | null {
 /** A review written by the editors, published on the blog and labeled sponsored. */
 export const SPONSORED_REVIEW = { id: "review", label: "Sponsored review", cents: 14900, businessDays: 10 } as const;
 
+/** A spot in the labeled "Sponsored picks" box of one best-of guide (see GuideSpot). */
+export const GUIDE_SPOT = { id: "guide", label: "Guide spot", cents: 4900, days: 365, perGuide: 3 } as const;
+
 export function featuringEnabled() {
   return Boolean(stripe);
 }

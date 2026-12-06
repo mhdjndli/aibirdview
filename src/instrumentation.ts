@@ -8,6 +8,8 @@ const FIRST_SWEEP_DELAY_MS = 45 * 1000;
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
+  // `next dev` on a laptop shares the live database: only the deployed server sweeps.
+  if (process.env.NODE_ENV === "development") return;
 
   const g = globalThis as typeof globalThis & { __autoApproveTimer?: unknown };
   if (g.__autoApproveTimer) return;

@@ -3,7 +3,7 @@ import { SubmitForm } from "@/components/SubmitForm";
 import { getCategories } from "@/lib/queries";
 import { FAST_TRACK_HOURS, FREE_REVIEW_DAYS } from "@/lib/approve-submission";
 import { FAST_TRACK_PRICE_CENTS, fastTrackEnabled, formatPrice } from "@/lib/stripe";
-import { LAUNCH, SPONSORED_REVIEW, SPOTLIGHT } from "@/lib/featured";
+import { GUIDE_SPOT, LAUNCH, SPONSORED_REVIEW, SPOTLIGHT } from "@/lib/featured";
 
 export const metadata = {
   title: "Submit a tool | AI BirdView",
@@ -139,6 +139,34 @@ export default async function SubmitPage() {
                 <p className="mt-5 text-[12.5px] leading-relaxed text-ink-500">{p.how}</p>
               </div>
             ))}
+          </div>
+          <div
+            id="guide-spots"
+            className="mt-5 scroll-mt-24 grid grid-cols-1 gap-5 rounded-3xl border border-ink-200 bg-ink-0 p-6 md:grid-cols-[1fr_1.4fr] md:items-start"
+          >
+            <div>
+              <p className="text-[15px] font-semibold text-ink-900">Sponsored pick in a best-of guide</p>
+              <p className="mt-2 text-[30px] font-semibold tracking-[-0.02em] text-ink-900">
+                {formatPrice(GUIDE_SPOT.cents)}{" "}
+                <span className="text-[14px] font-normal text-ink-500">
+                  for {GUIDE_SPOT.days === 365 ? "a year" : `${GUIDE_SPOT.days} days`}
+                </span>
+              </p>
+              <p className="mt-3 text-[12.5px] leading-relaxed text-ink-500">
+                For listed tools: pick a guide from your account. Not listed yet? Submit above first.
+              </p>
+            </div>
+            <ul className="space-y-2 text-[14px] leading-snug text-ink-700">
+              {[
+                "Your logo, tagline, pricing and a Visit button in a guide for your category, such as Best AI Writing Tools or Best AI Video Generators",
+                "Right after the guide's comparison table, where readers decide what to try",
+                `At most ${GUIDE_SPOT.perGuide} tools per guide, marked Sponsored. Our ranked list and its pros and cons don't change`,
+              ].map((pt) => (
+                <li key={pt} className="flex gap-2">
+                  <span className="text-kiwi-600">✓</span> {pt}
+                </li>
+              ))}
+            </ul>
           </div>
           <p className="mt-8 text-[13.5px] leading-relaxed text-ink-600">
             Every paid spot is marked Sponsored and its links carry rel=&quot;sponsored&quot;.

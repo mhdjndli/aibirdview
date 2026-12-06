@@ -79,7 +79,7 @@ export default async function SubmitThanksPage({
           <p className="text-[15px] font-semibold text-ink-900">Launching soon? Go live today.</p>
           <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
             Launch {sub?.name}: reviewed today and published within {offer.fastHours} hours, then{" "}
-            {offer.launchDays} days in Spotlight on our homepage, the top of its category and next to
+            {offer.launchDays}{" "}days in Spotlight on our homepage, the top of its category and next to
             similar tools. Full refund if we can&apos;t list it.
           </p>
           <a

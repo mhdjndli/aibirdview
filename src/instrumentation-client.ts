@@ -23,7 +23,8 @@ function once(key: string) {
 
 function send(hit: Hit) {
   try {
-    if (navigator.webdriver) return;
+    // Automated browsers and local previews (which share the live database) don't count.
+    if (navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
     const body = JSON.stringify(hit);
     if (!navigator.sendBeacon?.(ENDPOINT, body)) {
       void fetch(ENDPOINT, { method: "POST", body, keepalive: true }).catch(() => {});

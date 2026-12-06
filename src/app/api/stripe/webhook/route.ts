@@ -6,8 +6,13 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { sendEmail, ADMIN_NOTIFY_EMAIL } from "@/lib/email";
 import { FAST_TRACK_HOURS, fastTrackPublishBy } from "@/lib/approve-submission";
-import { featurePlan, startPlacement, SPONSORED_REVIEW, type FeaturePlan } from "@/lib/featured";
-import { adminPaymentEmail, paymentReceivedEmail, reviewOrderEmail } from "@/lib/emails/submission-emails";
+import { featurePlan, startPlacement, GUIDE_SPOT, SPONSORED_REVIEW, type FeaturePlan } from "@/lib/featured";
+import {
+  adminPaymentEmail,
+  guideSpotPaidEmail,
+  paymentReceivedEmail,
+  reviewOrderEmail,
+} from "@/lib/emails/submission-emails";
 import { markCheckoutClickPaid } from "@/lib/checkout-clicks";
 import { SITE } from "@/lib/site";
 
@@ -33,6 +38,7 @@ export async function POST(req: Request) {
     if (session.payment_status === "paid") {
       if (session.metadata?.submissionId) await handleSubmissionPaid(session, session.metadata.submissionId);
       else if (session.metadata?.toolId && session.metadata.product === "review") await handleReviewPaid(session, session.metadata.toolId);
+      else if (session.metadata?.toolId && session.metadata.product === "guide") await handleGuidePaid(session, session.metadata.toolId);
       else if (session.metadata?.toolId) await handleToolFeaturePaid(session, session.metadata.toolId);
       await markCheckoutClickPaid(session.id);
     }
@@ -191,6 +197,62 @@ async function handleReviewPaid(session: Stripe.Checkout.Session, toolId: string
   const adminMail = adminPaymentEmail({ toolName: tool.name, toolSlug: tool.slug, fastTrack: false, feature: null, review: true });
   await Promise.allSettled([
     email && sendEmail({ to: email, ...buyerMail, tags: [{ name: "type", value: "review_paid" }] }),
+    sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...adminMail, ...(email && { replyTo: email }), tags: [{ name: "type", value: "admin_paid" }] }),
+  ]);
+}
+
+// A maker paid for a spot in a best-of guide's Sponsored picks. It starts
+// now, or when the tool's current spot in that guide ends if it bought again.
+async function handleGuidePaid(session: Stripe.Checkout.Session, toolId: string) {
+  const email = (session.metadata?.email || session.customer_details?.email || "").trim().toLowerCase();
+  const postSlug = session.metadata?.guide ?? "";
+  const [tool, post] = await Promise.all([
+    prisma.tool.findUnique({ where: { id: toolId }, select: { id: true, slug: true, name: true } }),
+    prisma.blogPost.findUnique({ where: { slug: postSlug }, select: { slug: true, title: true } }),
+  ]);
+  if (!tool || !post) {
+    // Paid, but the tool or guide is gone: someone has to sort it out by hand.
+    console.error(`[stripe] Guide spot paid for a missing tool or guide: session ${session.id}`);
+    const title = `Paid for a guide spot we couldn't place (${session.id})`;
+    const body = `Tool ${toolId}, guide "${postSlug}", buyer ${email || "unknown"}. Place it by hand or refund it in Stripe.`;
+    await sendEmail({ to: ADMIN_NOTIFY_EMAIL, subject: title, text: body, html: `<p>${body}</p>`, tags: [{ name: "type", value: "admin_paid" }] });
+    return;
+  }
+
+  const now = new Date();
+  const current = await prisma.guideSpot.findFirst({
+    where: { toolId, postSlug, refundedAt: null, endsAt: { gt: now } },
+    orderBy: { endsAt: "desc" },
+    select: { endsAt: true },
+  });
+  const startsAt = current?.endsAt ?? now;
+  const endsAt = new Date(startsAt.getTime() + GUIDE_SPOT.days * 24 * 60 * 60 * 1000);
+  try {
+    await prisma.guideSpot.create({
+      data: {
+        toolId,
+        postSlug,
+        email,
+        amountCents: session.amount_total ?? GUIDE_SPOT.cents,
+        startsAt,
+        endsAt,
+        stripeSessionId: session.id,
+        stripePaymentIntentId: paymentIntentId(session),
+      },
+    });
+  } catch (err) {
+    // Stripe retries webhooks; the first delivery already recorded it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return;
+    throw err;
+  }
+  revalidatePath(`/blog/${postSlug}`);
+  revalidatePath(`/tools/${tool.slug}`);
+
+  const guide = { title: post.title, url: `${SITE.url}/blog/${post.slug}` };
+  const buyerMail = guideSpotPaidEmail({ toolName: tool.name, guide, startsAt, endsAt, extended: Boolean(current) });
+  const adminMail = adminPaymentEmail({ toolName: tool.name, toolSlug: tool.slug, fastTrack: false, feature: null, guide: { ...guide, endsAt } });
+  await Promise.allSettled([
+    email && sendEmail({ to: email, ...buyerMail, tags: [{ name: "type", value: "guide_paid" }] }),
     sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...adminMail, ...(email && { replyTo: email }), tags: [{ name: "type", value: "admin_paid" }] }),
   ]);
 }

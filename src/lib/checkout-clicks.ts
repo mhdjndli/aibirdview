@@ -9,6 +9,7 @@ export const CHECKOUT_SOURCES = {
   reminder: "Day-7 reminder",
   account: "Owner account",
   golive: "Go-live email",
+  guideoffer: "Guide spot email",
 } as const;
 
 export type CheckoutSource = keyof typeof CHECKOUT_SOURCES;

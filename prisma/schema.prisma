@@ -109,6 +109,7 @@ model Tool {
   featuredPlacements FeaturedPlacement[]
   checkoutClicks     CheckoutClick[]
   reviewOrders       ReviewOrder[]
+  guideSpots         GuideSpot[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -559,4 +560,25 @@ model ReviewOrder {
   @@index([status])
   @@index([toolId])
   @@index([postSlug])
+}
+
+// A paid spot in a best-of guide (a blog post such as best-ai-writing-tools):
+// the tool shows in the guide's labeled "Sponsored picks" box, with its logo
+// and a rel="sponsored" link, until endsAt. Created by the Stripe webhook.
+model GuideSpot {
+  id                    String    @id @default(cuid())
+  tool                  Tool      @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  toolId                String
+  postSlug              String
+  email                 String
+  amountCents           Int
+  startsAt              DateTime  @default(now())
+  endsAt                DateTime
+  stripeSessionId       String?   @unique
+  stripePaymentIntentId String?
+  refundedAt            DateTime?
+  createdAt             DateTime  @default(now())
+
+  @@index([postSlug, endsAt])
+  @@index([toolId])
 }

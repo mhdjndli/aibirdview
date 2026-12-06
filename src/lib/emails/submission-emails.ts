@@ -443,10 +443,13 @@ export function adminPaymentEmail(args: {
   fastTrack: boolean;
   feature: PaidFeature | null;
   review?: boolean;
+  /** A spot in a guide's Sponsored picks. */
+  guide?: { title: string; url: string; endsAt: Date };
 }) {
   const launch = args.feature?.label === "Launch";
   const bought = [
     args.review && "a sponsored review",
+    args.guide && `a Sponsored pick in "${args.guide.title}"`,
     args.fastTrack && !launch && "a same-day review",
     args.feature && (launch ? "a Launch (same-day review and a week of Spotlight)" : `${args.feature.label} for ${args.feature.days} days`),
   ]
@@ -464,9 +467,14 @@ export function adminPaymentEmail(args: {
     ...(args.review
       ? [`Write the review, publish it on the blog within 10 business days, then mark the order published on /admin/checkouts. Reply to this email to reach the buyer (for a login or a demo).`]
       : []),
+    ...(args.guide
+      ? [`It shows in the guide's Sponsored picks until ${args.guide.endsAt.toUTCString()}: ${escapeHtml(args.guide.url)}`]
+      : []),
   ];
   const cta = args.review
     ? { label: "Open review orders", url: `${SITE.url}/admin/checkouts#reviews` }
+    : args.guide
+    ? { label: "Open guide spots", url: `${SITE.url}/admin/checkouts#guide-spots` }
     : args.submissionId
     ? { label: "Review submission", url: `${SITE.url}/admin/submissions/${args.submissionId}` }
     : { label: "Open listing", url: `${SITE.url}/admin/tools/${args.toolSlug}/edit` };
@@ -483,6 +491,34 @@ export function reviewOrderEmail(args: { toolName: string; businessDays: number 
     `If ${name} needs an account or a demo to try properly, we'll email you to ask.`,
   ];
   return { subject: title, html: notice({ eyebrow: "Payment received", title, body }), text: plain(title, body) };
+}
+
+const longDay = (d: Date) =>
+  d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** Receipt for a spot in a best-of guide's Sponsored picks. */
+export function guideSpotPaidEmail(args: {
+  toolName: string;
+  guide: { title: string; url: string };
+  startsAt: Date;
+  endsAt: Date;
+  /** Bought while a spot in the same guide was still running: this one follows it. */
+  extended: boolean;
+}) {
+  const name = `<strong>${escapeHtml(args.toolName)}</strong>`;
+  const guide = `<a href="${escapeAttr(args.guide.url)}" style="color:${KIWI_DARK};">${escapeHtml(args.guide.title)}</a>`;
+  const title = args.extended
+    ? `Payment received: ${args.toolName} stays in the guide`
+    : `Payment received: ${args.toolName} is in the guide`;
+  const body = [
+    args.extended
+      ? `Thanks! ${name}'s spot in the Sponsored picks of ${guide} now runs until ${longDay(args.endsAt)}.`
+      : `Thanks! ${name} is now in the Sponsored picks of ${guide} until ${longDay(args.endsAt)}, with its logo, tagline, pricing and a button to your site. It can take a minute to appear.`,
+    `Sponsored picks sit right after the guide's comparison table, apart from our ranked list, and are marked Sponsored. Their links carry rel="sponsored", as Google asks for paid links.`,
+    `Sign in at ${SITE.url.replace(/^https?:\/\//, "")}/account with this email address to see the views and clicks your listing gets.`,
+  ];
+  const cta = { label: "See it in the guide", url: `${args.guide.url}#sponsored-picks` };
+  return { subject: title, html: notice({ eyebrow: "Payment received", title, body, cta }), text: plain(title, body, cta) };
 }
 
 /** The sponsored review a maker paid for is published. */
@@ -621,6 +657,101 @@ ${launchText(args.offer)}
 Happy to wait? There's nothing to do: we'll email you once it has been reviewed. This is the only reminder we'll send about it.
 
 The AI BirdView team`;
+
+  return { subject, html, text };
+}
+
+// -------- Guide spot offer --------
+
+/**
+ * Offers a listed tool's maker a spot in the Sponsored picks of the best-of
+ * guide that fits it best. Sent once per tool, by scripts/send-guide-offers.ts.
+ */
+export function guideSpotOfferEmail(args: {
+  toolName: string;
+  contactName: string | null;
+  guide: {
+    /** Short name for the subject, e.g. "Best AI Writing Tools". */
+    name: string;
+    title: string;
+    url: string;
+    /** Tools the guide ranks, best known first, and how many it ranks in all. */
+    ranks: string[];
+    rankedCount: number;
+    openSpots: number;
+  };
+  price: string;
+  /** "a year" or "30 days". */
+  period: string;
+  perGuide: number;
+  checkoutUrl: string;
+  /** The owner's page, to pick a different guide. */
+  accountUrl: string;
+}) {
+  const tool = escapeHtml(args.toolName);
+  const g = args.guide;
+  const named = g.ranks.slice(0, 3);
+  const more = g.rankedCount - named.length;
+  const ranks = `${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  const subject = `A spot for ${args.toolName} in ${g.name}`;
+  const preheader = `${args.toolName}'s logo and a link to your site in our ${g.name} guide, marked Sponsored. ${args.price} for ${args.period}.`;
+  const hi = args.contactName ? `Hi ${escapeHtml(args.contactName)},` : "Hi,";
+  const spots =
+    g.openSpots >= args.perGuide
+      ? `It has room for ${args.perGuide} sponsored picks, and all ${args.perGuide} are open.`
+      : `It has room for ${args.perGuide} sponsored picks, and ${g.openSpots} ${g.openSpots === 1 ? "is" : "are"} still open.`;
+
+  const html = shell({
+    preheader,
+    content: `
+      <tr><td style="padding:8px 32px 0;">
+        <h1 style="margin:24px 0 12px;font-size:24px;line-height:1.25;letter-spacing:-0.022em;color:${INK_900};font-weight:600;">
+          Put ${tool} in front of people comparing tools.
+        </h1>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${INK_700};">
+          ${hi} <strong style="color:${INK_900};">${tool}</strong> is listed on AI BirdView. Our guide <a href="${escapeAttr(g.url)}" style="color:${KIWI_DARK};">${escapeHtml(g.title)}</a> compares ${escapeHtml(ranks)}. ${spots}
+        </p>
+      </td></tr>
+
+      <tr><td style="padding:0 32px 8px;">
+        <div style="border:1px solid ${KIWI_DARK};border-radius:14px;background:#f3faec;padding:18px 20px;">
+          <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:${INK_900};">
+            A Sponsored pick in this guide: ${escapeHtml(args.price)} for ${escapeHtml(args.period)}
+          </p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:${INK_700};">
+            ${tool}'s logo, tagline, pricing and a Visit button to your site, right after the guide's comparison table. It's marked Sponsored, and our ranked list stays as it is.
+          </p>
+          <a href="${escapeAttr(args.checkoutUrl)}" style="display:inline-block;background:${INK_900};color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:11px 20px;border-radius:999px;">Get the spot for ${escapeHtml(args.price)} →</a>
+          <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:${INK_500};">
+            Rather be in a different guide? <a href="${escapeAttr(args.accountUrl)}" style="color:${KIWI_DARK};text-decoration:none;">Pick one for your category in your account</a>.
+          </p>
+        </div>
+      </td></tr>
+
+      <tr><td style="padding:18px 32px 24px;">
+        <p style="margin:0;font-size:13px;color:${INK_500};line-height:1.6;">
+          You're getting this because ${tool} is listed on AI BirdView. This is the only email we'll send you about guide spots.
+        </p>
+      </td></tr>
+    `,
+  });
+
+  const text = `${hi}
+
+${args.toolName} is listed on AI BirdView. Our guide "${g.title}" compares ${ranks}. ${spots}
+${g.url}
+
+A Sponsored pick in this guide: ${args.price} for ${args.period}. ${args.toolName}'s logo, tagline, pricing and a Visit button to your site, right after the guide's comparison table. It's marked Sponsored, and our ranked list stays as it is.
+
+Get the spot for ${args.price}:
+${args.checkoutUrl}
+
+Rather be in a different guide? Pick one for your category in your account:
+${args.accountUrl}
+
+You're getting this because ${args.toolName} is listed on AI BirdView. This is the only email we'll send you about guide spots.
+
+The ${SITE.name} team`;
 
   return { subject, html, text };
 }

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { LAUNCH, SPONSORED_REVIEW, SPOTLIGHT, featurePlan } from "@/lib/featured";
+import { GUIDE_SPOT, LAUNCH, SPONSORED_REVIEW, SPOTLIGHT, featurePlan } from "@/lib/featured";
 import { CHECKOUT_SOURCES, checkoutSource } from "@/lib/checkout-clicks";
 import { formatPrice } from "@/lib/stripe";
-import { markReviewPublished, markReviewRefunded } from "./actions";
+import { endGuideSpot, markGuideSpotRefunded, markReviewPublished, markReviewRefunded } from "./actions";
 
 export const metadata = { title: "Checkouts | Admin" };
 export const dynamic = "force-dynamic";
@@ -36,6 +36,31 @@ async function loadCheckouts() {
   };
 }
 
+/** Guide spots, read on their own so a problem with them can't hide the rest of the page. */
+async function loadGuideSpots() {
+  try {
+    const spots = await prisma.guideSpot.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { tool: { select: { name: true, slug: true } } },
+    });
+    const posts = await prisma.blogPost.findMany({
+      where: { slug: { in: [...new Set(spots.map((s) => s.postSlug))] } },
+      select: { slug: true, title: true },
+    });
+    const titles = new Map(posts.map((p) => [p.slug, p.title]));
+    return spots.map((s) => ({ ...s, postTitle: titles.get(s.postSlug) ?? s.postSlug }));
+  } catch (err) {
+    console.error("[checkout] Failed to load guide spots", (err as Error).message);
+    return null;
+  }
+}
+
+const SPOT_NOTICES: Record<string, { ok: boolean; text: string }> = {
+  ended: { ok: true, text: "Spot ended. It leaves the guide's Sponsored picks within a minute." },
+  refunded: { ok: true, text: "Marked refunded. The spot no longer shows or counts toward the guide's limit." },
+  gone: { ok: false, text: "That spot already ended, was refunded, or no longer exists." },
+};
+
 const REVIEW_NOTICES: Record<string, { ok: boolean; text: string }> = {
   published: { ok: true, text: "Review linked. The post now says it's sponsored, the tool page lists it, and the buyer was emailed the link." },
   refunded: { ok: true, text: "Marked refunded. The post no longer carries the sponsored notice." },
@@ -50,12 +75,16 @@ export default async function CheckoutsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { review } = await searchParams;
+  const { review, spot } = await searchParams;
   const reviewNotice = typeof review === "string" ? REVIEW_NOTICES[review] : undefined;
-  const data = await loadCheckouts().catch((err: Error) => {
-    console.error("[checkout] Failed to load clicks", err.message);
-    return null;
-  });
+  const spotNotice = typeof spot === "string" ? SPOT_NOTICES[spot] : undefined;
+  const [data, guideSpots] = await Promise.all([
+    loadCheckouts().catch((err: Error) => {
+      console.error("[checkout] Failed to load clicks", err.message);
+      return null;
+    }),
+    loadGuideSpots(),
+  ]);
   if (!data) {
     return (
       <div className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/60 p-12 text-center">
@@ -116,9 +145,9 @@ export default async function CheckoutsPage({
           Who&apos;s trying to pay
         </h1>
         <p className="mt-1 max-w-2xl text-[13.5px] text-ink-500">
-          Every time someone opens Stripe Checkout for a Launch, a same-day review, Spotlight or a
-          sponsored review. A checkout that isn&apos;t paid was abandoned. Clicks before Nov 3, 2026
-          only show same-day review checkouts.
+          Every time someone opens Stripe Checkout for a Launch, a same-day review, Spotlight, a
+          sponsored review or a guide spot. A checkout that isn&apos;t paid was abandoned. Clicks before
+          Nov 3, 2026 only show same-day review checkouts.
         </p>
       </header>
 
@@ -139,6 +168,8 @@ export default async function CheckoutsPage({
       </section>
 
       <ReviewOrders orders={reviewOrders} notice={reviewNotice} />
+
+      <GuideSpots spots={guideSpots} notice={spotNotice} />
 
       {rows.size === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/60 p-12 text-center">
@@ -236,7 +267,7 @@ function tally(label: string, clicks: Click[]): Tally {
   return { label, clicks: clicks.length, paid: clicks.filter((c) => c.paidAt).length };
 }
 
-const PRODUCTS = ["Launch", "Same-day review", "Spotlight", "Sponsored review"];
+const PRODUCTS = ["Launch", "Same-day review", "Spotlight", "Sponsored review", "Guide spot"];
 
 function products(c: Click) {
   const list: string[] = [];
@@ -244,6 +275,7 @@ function products(c: Click) {
   else if (c.fastTrack) list.push("Same-day review");
   if (c.featurePlan === SPOTLIGHT.id) list.push("Spotlight");
   else if (c.featurePlan === SPONSORED_REVIEW.id) list.push("Sponsored review");
+  else if (c.featurePlan === GUIDE_SPOT.id) list.push("Guide spot");
   else if (c.featurePlan !== LAUNCH.id) {
     // Weekly featured plans sold before December 2026.
     const plan = featurePlan(c.featurePlan);
@@ -273,7 +305,7 @@ function ReviewOrders({ orders, notice }: { orders: ReviewOrderRow[]; notice?: {
         Sponsored reviews{toWrite > 0 && <span className="ml-2 rounded-full bg-kiwi-100 px-2 py-0.5 text-[11px] font-semibold text-kiwi-800">{toWrite} to write</span>}
       </h2>
       <p className="mt-1 mb-3 max-w-2xl text-[12.5px] text-ink-500">
-        Paid {formatPrice(SPONSORED_REVIEW.cents)} reviews, due within {SPONSORED_REVIEW.businessDays} business days. Write
+        Paid {formatPrice(SPONSORED_REVIEW.cents)} reviews, due within {SPONSORED_REVIEW.businessDays}{" "}business days. Write
         the post in Blog posts, publish it, then link it here: the post gets a sponsored notice and
         rel=&quot;sponsored&quot; links, the tool page lists it, and the buyer is emailed the link.
       </p>
@@ -369,6 +401,106 @@ function ReviewOrders({ orders, notice }: { orders: ReviewOrderRow[]; notice?: {
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+type GuideSpotRow = NonNullable<Awaited<ReturnType<typeof loadGuideSpots>>>[number];
+
+function GuideSpots({ spots, notice }: { spots: GuideSpotRow[] | null; notice?: { ok: boolean; text: string } }) {
+  const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const now = new Date();
+  const live = spots?.filter((s) => !s.refundedAt && s.startsAt <= now && s.endsAt > now).length ?? 0;
+  return (
+    <section id="guide-spots" className="scroll-mt-24">
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-900">
+        Guide spots{live > 0 && <span className="ml-2 rounded-full bg-kiwi-100 px-2 py-0.5 text-[11px] font-semibold text-kiwi-800">{live} live</span>}
+      </h2>
+      <p className="mt-1 mb-3 max-w-2xl text-[12.5px] text-ink-500">
+        {`${formatPrice(GUIDE_SPOT.cents)} spots in a best-of guide's Sponsored picks, at most ${GUIDE_SPOT.perGuide} per guide, in the buyer's own category. They start when paid and show automatically; nothing to do unless a tool has to come out.`}
+      </p>
+      {notice && (
+        <p className={`mb-3 rounded-xl px-4 py-2.5 text-[13px] ${notice.ok ? "bg-kiwi-50 text-kiwi-800" : "bg-red-50 text-red-700"}`}>
+          {notice.text}
+        </p>
+      )}
+      {spots === null ? (
+        <p className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/60 px-5 py-4 text-[13px] text-ink-500">
+          Guide spots aren&apos;t set up yet: the GuideSpot table is missing. Until the pending Prisma migration runs,
+          guides show no Sponsored picks and none are for sale.
+        </p>
+      ) : spots.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/60 px-5 py-4 text-[13px] text-ink-500">
+          No guide spots sold yet. Owners can buy one from their listing&apos;s page in their account.
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-ink-200 bg-ink-0">
+          <table className="w-full min-w-[760px] text-left text-[13.5px]">
+            <thead className="bg-ink-50 text-[12px] uppercase tracking-wider text-ink-500">
+              <tr>
+                <th className="px-4 py-3">Tool</th>
+                <th className="px-4 py-3">Guide</th>
+                <th className="px-4 py-3">Buyer</th>
+                <th className="px-4 py-3">Paid</th>
+                <th className="px-4 py-3">Runs</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {spots.map((s) => {
+                const state = s.refundedAt ? "Refunded" : s.endsAt <= now ? "Ended" : s.startsAt > now ? "Upcoming" : "Live";
+                return (
+                  <tr key={s.id} className="border-t border-ink-100 align-top">
+                    <td className="px-4 py-3">
+                      <Link href={`/tools/${s.tool.slug}`} className="font-medium text-ink-900 hover:text-kiwi-700">
+                        {s.tool.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link href={`/blog/${s.postSlug}#sponsored-picks`} className="text-ink-800 hover:text-kiwi-700">
+                        {s.postTitle}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-ink-800">
+                      <a href={`mailto:${s.email}`} className="hover:text-kiwi-700">
+                        {s.email}
+                      </a>
+                    </td>
+                    <td className="px-4 py-3 text-ink-600">
+                      {formatPrice(s.amountCents)}
+                      <div className="text-[12px] text-ink-500">{day(s.createdAt)}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          state === "Live" ? "bg-kiwi-100 text-kiwi-800" : state === "Upcoming" ? "bg-amber-100 text-amber-800" : "border border-ink-200 text-ink-500"
+                        }`}
+                      >
+                        {state}
+                      </span>
+                      <div className="mt-1 text-[12px] text-ink-500">
+                        {day(s.startsAt)} to {day(s.endsAt)}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {!s.refundedAt && s.endsAt > now && (
+                        <form action={endGuideSpot.bind(null, s.id)}>
+                          <button className="text-[12px] font-medium text-ink-600 hover:text-red-600">End now</button>
+                        </form>
+                      )}
+                      {!s.refundedAt && (
+                        <form action={markGuideSpotRefunded.bind(null, s.id)} className="mt-1.5">
+                          <button className="text-[11.5px] text-ink-400 hover:text-red-600">Mark refunded (after refunding in Stripe)</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

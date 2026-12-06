@@ -9,6 +9,7 @@ import { getCategoryPeers, getPostsForTool, getSponsoredInCategory, getToolBySlu
 import { serializeTool, serializeToolCard, type ToolCardData } from "@/lib/serializers";
 import { absoluteUrl, outboundUrl } from "@/lib/site";
 import { CATEGORY_SEO, pricingSentence, toolDescription, toolTitle } from "@/lib/seo";
+import { guidesWithSpot } from "@/lib/guides";
 import { faqItems, parseMoreContext } from "@/lib/moreContext";
 
 export const dynamicParams = true;
@@ -71,11 +72,18 @@ export default async function ToolPage({
   const picked = tool.alternatives;
   // Fill thin alternative lists from the same category, so every tool page
   // links on to similar tools (and its "alternatives" promise holds).
+  const categoryGuides = CATEGORY_SEO[category.slug]?.guides ?? [];
   const [peers, posts, sponsoredPeers] = await Promise.all([
     picked.length < 3
       ? getCategoryPeers(toolRaw.categoryId, [tool.slug, ...picked.map((t) => t.slug)], 6 - picked.length)
       : Promise.resolve([]),
-    getPostsForTool({ id: toolRaw.id, slug: tool.slug }, CATEGORY_SEO[category.slug]?.guides ?? []),
+    // Guides the tool has a paid spot in come first.
+    guidesWithSpot(toolRaw.id).then((spots) =>
+      getPostsForTool({ id: toolRaw.id, slug: tool.slug }, [
+        ...spots,
+        ...categoryGuides.filter((g) => !spots.includes(g)),
+      ]),
+    ),
     getSponsoredInCategory(toolRaw.categoryId, tool.slug),
   ]);
   const related: ToolCardData[] = [...picked, ...peers.map(serializeToolCard)];
